@@ -37,8 +37,13 @@ class DiscoveryError(ValueError):
     """Unexpected page identity or ambiguous links; not proof of absence."""
 
 
-def _links(html: str, page_url: str) -> set[str]:
+def _links(html: str, page_url: str, *, exclude_history: bool = False) -> set[str]:
     soup = BeautifulSoup(html, "html.parser")
+    if exclude_history:
+        # Bill history can link to other bills incorporated by amendment.
+        # Those links identify history entries, not this page's documents.
+        for history in soup.select("table.history"):
+            history.decompose()
     links = set()
     for anchor in soup.find_all("a", href=True):
         try:
@@ -50,7 +55,7 @@ def _links(html: str, page_url: str) -> set[str]:
 
 def parse_bill_page(html: str, page_url: str) -> BillDiscovery:
     request = validate_bill_url(page_url)
-    links = _links(html, request.url)
+    links = _links(html, request.url, exclude_history=True)
     fixed = []
     for link in sorted(links):
         match = FIXED_PATH.fullmatch(urlsplit(link).path)
