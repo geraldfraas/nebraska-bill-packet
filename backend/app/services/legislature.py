@@ -50,7 +50,12 @@ def _links(html: str, page_url: str) -> set[str]:
 
 def parse_bill_page(html: str, page_url: str) -> BillDiscovery:
     request = validate_bill_url(page_url)
-    links = _links(html, request.url)
+    # Bill history can link to other bills and their fiscal listings.
+    # Those links are context, not evidence of this page's document identity.
+    soup = BeautifulSoup(html, "html.parser")
+    for history_table in soup.select("table.history"):
+        history_table.decompose()
+    links = _links(str(soup), request.url)
     fixed = []
     for link in sorted(links):
         match = FIXED_PATH.fullmatch(urlsplit(link).path)
