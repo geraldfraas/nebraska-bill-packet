@@ -25,6 +25,8 @@ STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/checklist.js": ("checklist.js", "text/javascript; charset=utf-8"),
+    "/hearing.js": ("hearing.js", "text/javascript; charset=utf-8"),
+    "/hearing.css": ("hearing.css", "text/css; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
 }
 
