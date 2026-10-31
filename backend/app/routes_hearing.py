@@ -49,7 +49,9 @@ def build_hearing_router(service: HearingService) -> APIRouter:
             raise ApiError(404, "result_not_found", "Unknown result. Collect the hearing again.")
         for doc_id, kinds in body.selected.items():
             if not DOCUMENT_ID.fullmatch(doc_id) or len(kinds) > MAX_KINDS_PER_BILL:
-                raise ApiError(422, "invalid_request", "The selection was not in the expected form.")
+                raise ApiError(
+                    422, "invalid_request", "The selection was not in the expected form."
+                )
         filename, data, pages, bills = await service.build(
             result_id, body.selected, body.acknowledge_partial
         )
