@@ -2,6 +2,12 @@
 
 A local Windows app that takes a Nebraska Legislature bill-page URL, shows which of four documents were found (introduced bill, statement of intent, committee statement, newest fiscal note), lets you choose the available ones, and downloads one merged PDF packet. It can also build a committee hearing packet: pick a hearing date and committee, and get one PDF with an agenda page followed by every listed bill's documents.
 
+## To-do
+
+Things still to do, in no particular order. Add new items as they come up.
+
+- [ ] **Support legislative resolutions (LR) and constitutional amendments (LR...CA).** Today the app handles ordinary LB bills only. The hearing schedule reader collects only links labelled `LB<number>`, so an LR on a hearing agenda is listed as an item without documents, and the bill-number box is documented for LB numbers only. The Legislature's site uses the same bill-page address for LRs, and its search offers an LR prefix with an A or CA suffix. Still to settle before building: which of the four documents an LR or CA actually has (the one LR page checked lists an introduced copy and a statement of intent; fiscal notes and committee statements are unconfirmed), how their document links are named (a CA introduced copy sits under `FloorDocs/<legislature>/PDF/Intro/LR<number>CA.pdf`), and what the hearing page links for them.
+
 ## Windows quick start
 
 1. Install Python 3.11 or newer from https://www.python.org/downloads/ . On the first installer screen tick **Add python.exe to PATH**.
