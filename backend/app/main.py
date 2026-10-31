@@ -3,7 +3,7 @@
 import asyncio
 import contextlib
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -29,6 +29,7 @@ def create_app(
     settings: ServiceSettings | None = None,
     *,
     fetcher_factory: Callable[[], DocumentFetcher] | None = None,
+    resolver: Callable[[str], Awaitable[str]] | None = None,
     clock: Callable[[], float] = time.monotonic,
     frontend_dir: Path = FRONTEND_DIR,
 ) -> FastAPI:
@@ -37,7 +38,7 @@ def create_app(
         if not (frontend_dir / name).is_file():
             raise RuntimeError(f"Frontend file missing: {frontend_dir / name}")
     store = ResultStore(settings, clock)
-    service = PacketService(settings, store, fetcher_factory)
+    service = PacketService(settings, store, fetcher_factory, resolver)
 
     @contextlib.asynccontextmanager
     async def lifespan(app):

@@ -8,16 +8,27 @@
 </head>
 <body>
   <main>
-    <h1>Nebraska Bill Packet</h1>
-    <p class="lead">Paste a bill page from nebraskalegislature.gov, review which documents were
-      found, and download them as one PDF.</p>
+    <h1>Nebraska Legislature<br>PDF Packet Generator</h1>
+    <hr class="rule">
 
-    <form id="lookup-form" novalidate>
-      <label for="bill-url">Bill page URL</label>
-      <input id="bill-url" name="url" type="url" autocomplete="off" spellcheck="false" required
-        placeholder="https://nebraskalegislature.gov/bills/view_bill.php?DocumentID=...">
-      <button id="lookup-button" type="submit">Check documents</button>
+    <form id="lookup-form" class="lookup" novalidate>
+      <label for="bill-number">Bill number:</label>
+      <input id="bill-number" name="bill" type="text" inputmode="numeric" autocomplete="off"
+        spellcheck="false" maxlength="12" size="8" aria-describedby="lookup-hint" required>
+      <button id="lookup-button" type="submit">Go</button>
     </form>
+    <p id="lookup-hint" class="hint">Type a number such as 451 or LB451. Searches the Legislature's
+      current session.</p>
+
+    <details class="alt">
+      <summary>Older session, or lookup not working? Use a bill-page URL instead</summary>
+      <form id="url-form" novalidate>
+        <label for="bill-url">Bill page URL</label>
+        <input id="bill-url" name="url" type="url" autocomplete="off" spellcheck="false"
+          placeholder="https://nebraskalegislature.gov/bills/view_bill.php?DocumentID=...">
+        <button id="url-button" type="submit">Go</button>
+      </form>
+    </details>
 
     <section id="progress" hidden aria-live="polite">
       <progress aria-label="Checking documents"></progress>

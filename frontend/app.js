@@ -23,6 +23,8 @@
   function setBusy(busy, text) {
     state.busy = busy;
     el("lookup-button").disabled = busy;
+    el("url-button").disabled = busy;
+    el("bill-number").disabled = busy;
     el("bill-url").disabled = busy;
     el("generate-button").disabled = busy || !currentEvaluation().canGenerate;
     show(el("progress"), busy && Boolean(text));
@@ -160,17 +162,11 @@
     show(el("results"), true);
   }
 
-  async function onLookup(event) {
-    event.preventDefault();
+  async function lookup(payload) {
     if (state.busy) {
       return;
     }
     clearError();
-    var url = el("bill-url").value.trim();
-    if (!url) {
-      showError("Paste a bill-page URL first.");
-      return;
-    }
     if (state.result) {
       fetch("/api/results/" + encodeURIComponent(state.result.result_id), { method: "DELETE" }).catch(function () {});
     }
@@ -180,7 +176,7 @@
       var response = await fetch("/api/inspect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url }),
+        body: JSON.stringify(payload),
       });
       if (!response.ok) {
         showError((await readError(response)).message);
@@ -193,6 +189,28 @@
       setBusy(false);
       renderSummary();
     }
+  }
+
+  function onBillSubmit(event) {
+    event.preventDefault();
+    var value = el("bill-number").value.trim();
+    if (!value) {
+      clearError();
+      showError("Type a bill number first, such as 451.");
+      return;
+    }
+    lookup({ bill: value });
+  }
+
+  function onUrlSubmit(event) {
+    event.preventDefault();
+    var value = el("bill-url").value.trim();
+    if (!value) {
+      clearError();
+      showError("Paste a bill-page URL first.");
+      return;
+    }
+    lookup({ url: value });
   }
 
   async function onGenerate() {
@@ -253,10 +271,12 @@
     }
   }
 
-  el("lookup-form").addEventListener("submit", onLookup);
+  el("lookup-form").addEventListener("submit", onBillSubmit);
+  el("url-form").addEventListener("submit", onUrlSubmit);
   el("generate-button").addEventListener("click", onGenerate);
   el("ack").addEventListener("change", function () {
     state.acknowledged = el("ack").checked;
     renderSummary();
   });
+  el("bill-number").focus();
 })();

@@ -15,7 +15,8 @@ RESULT_ID = re.compile(r"[A-Za-z0-9_-]{20,64}\Z")
 
 class InspectBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    url: str = Field(max_length=2048)
+    url: str | None = Field(default=None, max_length=2048)
+    bill: str | None = Field(default=None, max_length=32)
 
 
 class PacketBody(BaseModel):
@@ -33,6 +34,10 @@ def build_router(service: PacketService) -> APIRouter:
 
     @router.post("/inspect")
     async def inspect(body: InspectBody):
+        if (body.url is None) == (body.bill is None):
+            raise ApiError(422, "invalid_request", "Send either a bill number or a bill-page URL.")
+        if body.bill is not None:
+            return await service.inspect_bill_number(body.bill)
         return await service.inspect(body.url)
 
     @router.post("/results/{result_id}/packet")
