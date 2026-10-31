@@ -1,18 +1,15 @@
-# Frontend plan
+# Frontend
 
-This folder will contain a small HTML/CSS/JavaScript interface served by the local Python application. No interface has been implemented in this scaffold.
+Plain HTML, CSS and JavaScript served by the local Python app. There is no npm, bundler, CDN or build step.
 
-## Planned modules
+- `index.html`: URL form, progress indicator, document checklist, omission acknowledgment.
+- `app.js`: page behavior. Talks only to the local `/api/` endpoints and never contacts the Legislature directly.
+- `checklist.js`: pure selection and acknowledgment rules, also run under Node.
+- `styles.css`: presentation.
+- `tests/checklist.test.js`: Node tests for `checklist.js` (`node --test frontend/tests/checklist.test.js`).
 
-- `index.html`: accessible bill URL form and document checklist.
-- `src/app.js`: application state and flow.
-- `src/api.js`: local API calls, never direct Legislature fetches.
-- `src/checklist.js`: selection, warnings, and document statuses.
-- `src/pdf.js`: readable-PDF checks and merging with pdf-lib.
-- `src/styles.css`: responsive presentation.
+The page shows Ready / Not available / Could not verify for each of the four documents, always requires the introduced bill, and requires acknowledgment before a partial packet is created. The server enforces the same rules again.
 
-The interface must distinguish Ready, Not available, and Could not verify. It must disclose every omission before downloading a packet. A missing introduced bill blocks packet creation.
+## Merge location
 
-Merge the exact PDF bytes validated during the checklist step; do not refetch after confirmation. Preserve document order regardless of selection order.
-
-Dependency delivery for pdf-lib will be decided during implementation; this scaffold does not add npm, a CDN script, or a frontend build requirement.
+The architecture originally planned browser-side merging with pdf-lib. This milestone merges on the local server with pypdf, using the exact retained bytes, because pdf-lib could not be vendored or checksum-pinned here and could not be verified in a browser. The browser checks that the response starts with `%PDF-` before saving it. The change is described in `docs/architecture.md`.

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nebraska Bill Packet</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Nebraska Bill Packet</h1>
+    <p class="lead">Paste a bill page from nebraskalegislature.gov, review which documents were
+      found, and download them as one PDF.</p>
+
+    <form id="lookup-form" novalidate>
+      <label for="bill-url">Bill page URL</label>
+      <input id="bill-url" name="url" type="url" autocomplete="off" spellcheck="false" required
+        placeholder="https://nebraskalegislature.gov/bills/view_bill.php?DocumentID=...">
+      <button id="lookup-button" type="submit">Check documents</button>
+    </form>
+
+    <section id="progress" hidden aria-live="polite">
+      <progress aria-label="Checking documents"></progress>
+      <p id="progress-text"></p>
+    </section>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <section id="results" hidden>
+      <h2 id="bill-heading"></h2>
+      <p id="bill-source"></p>
+      <p id="expiry-note" class="note"></p>
+      <ul id="documents" class="documents"></ul>
+
+      <div id="omissions" class="omissions" hidden>
+        <h3>This packet will not include:</h3>
+        <ul id="omission-list"></ul>
+        <label class="ack">
+          <input id="ack" type="checkbox">
+          I understand and want a partial packet.
+        </label>
+      </div>
+
+      <p id="blocker" class="note" hidden></p>
+      <button id="generate-button" type="button" disabled>Download merged PDF</button>
+      <p id="success" class="success" role="status" hidden></p>
+    </section>
+  </main>
+  <script src="/checklist.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
