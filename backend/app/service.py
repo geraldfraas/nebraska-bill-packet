@@ -2,9 +2,10 @@
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from backend.app.config import FetchLimits
+from backend.app.lookup import BillLookupError, parse_bill_number, resolve_bill_url
 from backend.app.models import DocumentKind
 from backend.app.packet import (
     KIND_LABELS,
@@ -49,6 +50,7 @@ _FAILURE_TEXT = {
     "invalid_source": "The Legislature's page was not in the expected format.",
     "content_type": "The site returned something other than a PDF.",
 }
+_LOOKUP_STATUS = {"not_found": 404, "timeout": 504}
 
 
 class ApiError(Exception):
@@ -87,16 +89,35 @@ class PacketService:
         settings: ServiceSettings,
         store: ResultStore,
         fetcher_factory: Callable[[], DocumentFetcher] | None = None,
+        resolver: Callable[[str], Awaitable[str]] | None = None,
     ):
         self.settings = settings
         self.store = store
         self._factory = fetcher_factory or (lambda: DocumentFetcher(FetchLimits()))
+        self._resolver = resolver or resolve_bill_url
         self._active = 0
         self._merge_gate = asyncio.Semaphore(1)
 
     @property
     def active_inspections(self) -> int:
         return self._active
+
+    async def inspect_bill_number(self, text: str) -> dict:
+        """Typed bill number -> bill-page URL (asked of the Legislature) -> normal inspection."""
+        try:
+            bill = parse_bill_number(text)
+        except BillLookupError as exc:
+            raise ApiError(400, exc.code, exc.message) from exc
+        if self._active >= self.settings.max_active_inspections:
+            raise ApiError(429, "busy", "Another bill is still being checked. Wait and retry.")
+        self._active += 1
+        try:
+            url = await self._resolver(bill)
+        except BillLookupError as exc:
+            raise ApiError(_LOOKUP_STATUS.get(exc.code, 502), exc.code, exc.message) from exc
+        finally:
+            self._active -= 1
+        return await self.inspect(url)
 
     async def inspect(self, url: str) -> dict:
         if len(url) > self.settings.max_url_length:
