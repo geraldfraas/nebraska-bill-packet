@@ -104,6 +104,32 @@ def _bound_pdf(link: DocumentLink, bill: BillIdentity) -> str:
     return url
 
 
+def _fiscal_note_link(url: str, bill: BillIdentity) -> DocumentLink | None:
+    """A fiscal-note PDF for exactly this bill and legislature with a valid timestamp, else None."""
+    try:
+        canonical = validate_pdf_url(url)
+    except UnsafeUrlError:
+        return None
+    if not urlsplit(canonical).path.startswith(
+        f"/FloorDocs/{bill.legislature}/PDF/FN/{bill.bill_number}_"
+    ):
+        return None
+    listing = BASE_URL + "/bills/view_fiscal.php?DocumentID=" + bill.document_id
+    try:
+        notes = parse_fiscal_page(f'<a href="{canonical}">Fiscal note</a>', listing, bill).notes
+    except (DiscoveryError, UnsafeUrlError):
+        return None
+    return notes[0] if notes else None
+
+
+def _safe_path(url: str) -> str:
+    """Path only (never query or credentials), for error messages."""
+    try:
+        return urlsplit(url).path[:80] or "(empty)"
+    except ValueError:
+        return "(unparseable)"
+
+
 def _check_fiscal_links(html: str, page_url: str, bill: BillIdentity) -> None:
     """Do not let discovery's ignored unsafe links mask a potentially newer note."""
     prefix = f"/FloorDocs/{bill.legislature}/PDF/FN/{bill.bill_number}_"
@@ -156,7 +182,13 @@ class DocumentFetcher:
         await self._client.aclose()
 
     async def _read(
-        self, url: str, validator: Callable[[str], str], *, pdf: bool, budget: _Budget | None = None
+        self,
+        url: str,
+        validator: Callable[[str], str],
+        *,
+        pdf: bool,
+        budget: _Budget | None = None,
+        stop: Callable[[str], bool] | None = None,
     ) -> tuple[bytes, str]:
         try:
             current = validator(url)
@@ -177,6 +209,10 @@ class DocumentFetcher:
                                     )
                                 # Resolve AND validate before issuing any next request.
                                 current = validator(resolve_link(current, locations[0]))
+                                if stop is not None and stop(current):
+                                    # A validated destination the caller handles itself;
+                                    # it is deliberately not requested here.
+                                    return b"", current
                                 if hop == self.limits.max_redirects:
                                     raise RetrievalError("redirect_limit", "Too many redirects")
                                 continue
@@ -365,18 +401,37 @@ class DocumentFetcher:
             try:
 
                 def validator(candidate):
-                    return validate_fiscal_url(candidate, bill.document_id)
+                    # A bill with a single fiscal note may send its listing straight to
+                    # that note's PDF. Any other destination must be the same listing.
+                    note = _fiscal_note_link(candidate, bill)
+                    if note is not None:
+                        return note.url
+                    try:
+                        return validate_fiscal_url(candidate, bill.document_id)
+                    except UnsafeUrlError as exc:
+                        raise UnsafeUrlError(
+                            f"{exc} (redirect target: {_safe_path(candidate)})"
+                        ) from exc
 
-                html, final_url = await self._read(fiscal_url, validator, pdf=False)
-                text = html.decode("utf-8-sig")
-                _check_fiscal_links(text, final_url, bill)
-                fiscal = parse_fiscal_page(text, final_url, bill)
-                if fiscal.latest is None:
-                    # Discovery does not yet certify empty-listing page shape.
-                    raise RetrievalError(
-                        "unverified_source", "Empty fiscal listing is not definitive absence"
-                    )
-                links[DocumentKind.FISCAL_NOTE] = fiscal.latest
+                html, final_url = await self._read(
+                    fiscal_url,
+                    validator,
+                    pdf=False,
+                    stop=lambda candidate: _fiscal_note_link(candidate, bill) is not None,
+                )
+                single = _fiscal_note_link(final_url, bill)
+                if single is not None:
+                    links[DocumentKind.FISCAL_NOTE] = single
+                else:
+                    text = html.decode("utf-8-sig")
+                    _check_fiscal_links(text, final_url, bill)
+                    fiscal = parse_fiscal_page(text, final_url, bill)
+                    if fiscal.latest is None:
+                        # Discovery does not yet certify empty-listing page shape.
+                        raise RetrievalError(
+                            "unverified_source", "Empty fiscal listing is not definitive absence"
+                        )
+                    links[DocumentKind.FISCAL_NOTE] = fiscal.latest
             except RetrievalError as exc:
                 fiscal_failure = exc
             except (UnicodeError, ValueError) as exc:
