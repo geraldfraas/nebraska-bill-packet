@@ -35,12 +35,21 @@ def test_typed_bill_number_returns_the_four_documents(client, calls):
     assert len(info["documents"]) == 4
 
 
-@pytest.mark.parametrize("bill", ["abc", "LR5", "LB9A", ""])
+@pytest.mark.parametrize("bill", ["abc", "LR", "LB9A", "LB9CA", ""])
 def test_bad_bill_numbers_get_a_readable_400(client, calls, bill):
     response = client.post("/api/inspect", json={"bill": bill}, headers=HEADERS)
     assert response.status_code == 400
     assert response.json()["error"]["message"]
     assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("typed", "canonical"), [("LR5", "LR5"), ("lr 19 ca", "LR19CA"), ("19CA", "LR19CA")]
+)
+def test_resolutions_and_amendments_are_looked_up_by_number(client, calls, typed, canonical):
+    response = client.post("/api/inspect", json={"bill": typed}, headers=HEADERS)
+    assert response.status_code == 200
+    assert calls == [canonical]
 
 
 def test_exactly_one_of_bill_or_url_is_required(client, site, calls):
