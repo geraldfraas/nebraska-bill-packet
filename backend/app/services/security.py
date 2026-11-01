@@ -6,11 +6,19 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlsplit, urlunsplit
 from backend.app.models import BillPageRequest
 
 BASE_URL = "https://nebraskalegislature.gov"
-BILL_NUMBER = re.compile(r"LB[1-9][0-9]*\Z")
+# Ordinary bills (LB), legislative resolutions (LR) and constitutional amendments (LR...CA).
+BILL_NUMBER_PATTERN = r"(?:LB[1-9][0-9]*|LR[1-9][0-9]*(?:CA)?)"
+BILL_NUMBER = re.compile(BILL_NUMBER_PATTERN + r"\Z")
 POSITIVE_INTEGER = re.compile(r"[1-9][0-9]*\Z")
+_DOCUMENT_FOLDERS = r"/FloorDocs/[1-9][0-9]*/PDF/(?:Intro|SI|CS)/"
+_FISCAL_FOLDER = r"/FloorDocs/[1-9][0-9]*/PDF/FN/"
 PDF_PATH = re.compile(
-    r"/FloorDocs/[1-9][0-9]*/PDF/(?:Intro|SI|CS)/LB[1-9][0-9]*\.pdf\Z"
-    r"|/FloorDocs/[1-9][0-9]*/PDF/FN/LB[1-9][0-9]*_[0-9]{8}-[0-9]{6}\.pdf\Z"
+    _DOCUMENT_FOLDERS
+    + BILL_NUMBER_PATTERN
+    + r"\.pdf\Z|"
+    + _FISCAL_FOLDER
+    + BILL_NUMBER_PATTERN
+    + r"_[0-9]{8}-[0-9]{6}\.pdf\Z"
 )
 
 
@@ -67,7 +75,7 @@ def validate_bill_url(url: str) -> BillPageRequest:
     if leg is not None and not POSITIVE_INTEGER.fullmatch(leg):
         raise UnsafeUrlError("Invalid legislature")
     if bill is not None and not BILL_NUMBER.fullmatch(bill):
-        raise UnsafeUrlError("Phase one supports ordinary LB bill numbers only")
+        raise UnsafeUrlError("Only LB bills, LR resolutions and LR...CA amendments are supported")
     canonical = BASE_URL + parts.path + "?" + urlencode(query)
     return BillPageRequest(canonical, document_id, leg, bill)
 

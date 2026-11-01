@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nebraska Bill Packet</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/hearing.css">
 </head>
 <body>
   <main>
@@ -56,8 +57,51 @@
       <button id="generate-button" type="button" disabled>Download merged PDF</button>
       <p id="success" class="success" role="status" hidden></p>
     </section>
+
+    <hr class="rule">
+
+    <section id="hearing" aria-labelledby="hearing-title">
+      <h2 id="hearing-title">Committee hearing packet</h2>
+      <p class="hint">Pick a hearing date, choose a committee, and get one PDF: an agenda page
+        followed by each bill's documents in hearing order.</p>
+
+      <form id="h-form" class="lookup" novalidate>
+        <label for="h-day">Hearing date:</label>
+        <input id="h-day" name="day" type="date" min="2007-01-01" max="2100-12-31" required>
+        <button id="h-show-button" type="submit">Show hearings</button>
+      </form>
+
+      <section id="h-progress" hidden aria-live="polite">
+        <progress aria-label="Working"></progress>
+        <p id="h-progress-text"></p>
+      </section>
+
+      <div id="h-error" class="error" role="alert" hidden></div>
+
+      <ul id="h-hearings" class="documents" hidden></ul>
+
+      <section id="h-results" hidden>
+        <h3 id="h-heading"></h3>
+        <p id="h-expiry-note" class="note"></p>
+        <ul id="h-items" class="documents"></ul>
+
+        <div id="h-omissions" class="omissions" hidden>
+          <h3>This packet will not include:</h3>
+          <ul id="h-omission-list"></ul>
+          <label class="ack">
+            <input id="h-ack" type="checkbox">
+            I understand and want a partial packet.
+          </label>
+        </div>
+
+        <p id="h-blocker" class="note" hidden></p>
+        <button id="h-generate-button" type="button" disabled>Download hearing packet PDF</button>
+        <p id="h-success" class="success" role="status" hidden></p>
+      </section>
+    </section>
   </main>
   <script src="/checklist.js"></script>
   <script src="/app.js"></script>
+  <script src="/hearing.js"></script>
 </body>
 </html>

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.service import ApiError, PacketService
+from backend.app.services.fetcher import PacketRetrieval
 
 RESULT_ID = re.compile(r"[A-Za-z0-9_-]{20,64}\Z")
 
@@ -43,6 +44,9 @@ def build_router(service: PacketService) -> APIRouter:
     @router.post("/results/{result_id}/packet")
     async def packet(result_id: str, body: PacketBody):
         if not RESULT_ID.fullmatch(result_id):
+            raise ApiError(404, "result_not_found", "Unknown result. Check the bill again.")
+        stored = service.store.get(result_id)
+        if stored is not None and not isinstance(stored.retrieval, PacketRetrieval):
             raise ApiError(404, "result_not_found", "Unknown result. Check the bill again.")
         filename, data, kinds, pages = await service.build(
             result_id, body.selected, body.acknowledge_partial

@@ -23,6 +23,10 @@ from backend.app.services.security import (
 SEARCH_URL = BASE_URL + "/bills/search_by_number.php"
 _REDIRECTS = {301, 302, 303, 307, 308}
 _BILL = re.compile(r"(?:LB)?([1-9][0-9]{0,5})")
+_RESOLUTION = re.compile(r"LR([1-9][0-9]{0,5})(CA)?")
+_BARE_AMENDMENT = re.compile(r"([1-9][0-9]{0,5})CA")
+_PARTS = re.compile(r"(LB|LR)([1-9][0-9]*)(CA)?")
+_EXAMPLES = "Enter a bill number such as 451, LB451 or LR19CA."
 
 
 class BillLookupError(Exception):
@@ -33,21 +37,26 @@ class BillLookupError(Exception):
 
 
 def parse_bill_number(text: str) -> str:
-    """Accept '451', 'LB451', 'lb 451'; return canonical 'LB451'."""
+    """Accept '451', 'LB451', 'lb 451', 'LR102', 'LR19CA', '19CA'; return the canonical form.
+
+    A bare number is an LB bill. Constitutional amendments are always LR numbers, so a bare
+    '19CA' means LR19CA.
+    """
     if not isinstance(text, str):
-        raise BillLookupError("invalid_bill_number", "Enter a bill number such as 451 or LB451.")
+        raise BillLookupError("invalid_bill_number", _EXAMPLES)
     cleaned = re.sub(r"\s+", "", text).upper()
-    if cleaned.startswith("LR"):
-        raise BillLookupError(
-            "unsupported_bill", "Resolutions (LR) are not supported. Enter an LB bill number."
-        )
+    resolution = _RESOLUTION.fullmatch(cleaned) or _BARE_AMENDMENT.fullmatch(cleaned)
+    if resolution is not None:
+        return "LR" + resolution.group(1) + ("CA" if cleaned.endswith("CA") else "")
     if re.fullmatch(r"(?:LB)?[0-9]{1,6}(?:A|CA)", cleaned):
         raise BillLookupError(
-            "unsupported_bill", "Bills with an A or CA suffix are not supported yet."
+            "unsupported_bill",
+            "Bills with an A suffix are not supported yet. "
+            "Constitutional amendments are LR numbers such as LR19CA.",
         )
     match = _BILL.fullmatch(cleaned)
     if match is None:
-        raise BillLookupError("invalid_bill_number", "Enter a bill number such as 451 or LB451.")
+        raise BillLookupError("invalid_bill_number", _EXAMPLES)
     return "LB" + match.group(1)
 
 
@@ -57,9 +66,13 @@ async def resolve_bill_url(
     transport: httpx.AsyncBaseTransport | None = None,
     limits: FetchLimits | None = None,
 ) -> str:
-    """Return the canonical bill-page URL for an 'LB<digits>' number."""
+    """Return the canonical bill-page URL for a canonical 'LB<digits>', 'LR<digits>' or
+    'LR<digits>CA' number."""
     limits = limits or FetchLimits()
-    digits = bill_number[2:]
+    parts = _PARTS.fullmatch(bill_number) if isinstance(bill_number, str) else None
+    if parts is None or (parts.group(1) == "LB" and parts.group(3)):
+        raise BillLookupError("invalid_bill_number", _EXAMPLES)
+    form = {"Prefix": parts.group(1), "Number": parts.group(2), "Suffix": parts.group(3) or ""}
     try:
         async with asyncio.timeout(limits.request_timeout):
             async with httpx.AsyncClient(
@@ -73,9 +86,7 @@ async def resolve_bill_url(
                 },
             ) as client:
                 # The body is never read: only the status and Location matter.
-                async with client.stream(
-                    "POST", SEARCH_URL, data={"Prefix": "LB", "Number": digits, "Suffix": ""}
-                ) as response:
+                async with client.stream("POST", SEARCH_URL, data=form) as response:
                     status = response.status_code
                     locations = response.headers.get_list("location")
     except (TimeoutError, httpx.TimeoutException) as exc:

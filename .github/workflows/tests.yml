@@ -25,4 +25,5 @@ jobs:
       - run: python -m pytest -q
       - run: python -m ruff check backend tests run.py
       - run: node --test frontend/tests/checklist.test.js
+      - run: node --test frontend/tests/hearing.test.js
       - run: python run.py --self-test
