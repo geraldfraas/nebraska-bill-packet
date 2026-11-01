@@ -27,8 +27,12 @@ BILL = BASE + "/bills/view_bill.php?DocumentID=63160"
         BILL + "\n",
         BILL + "&DocumentID=99",
         BILL + "&next=https://evil.example",
-        BILL + "&docnum=LR1",
+        BILL + "&docnum=LR1A",
+        BILL + "&docnum=LR1CAX",
+        BILL + "&docnum=LR0",
+        BILL + "&docnum=lr1",
         BILL + "&docnum=LB966A",
+        BILL + "&docnum=LB966CA",
         BILL + "&docnum=lb966",
         BILL + "&leg=109s1",
         BILL + "&leg=",
@@ -49,6 +53,12 @@ def test_bill_url_rejects_unsafe_or_unsupported_inputs(url):
         validate_bill_url(url)
 
 
+@pytest.mark.parametrize("number", ["LB966", "LR1", "LR102", "LR19CA"])
+def test_bill_url_accepts_bills_resolutions_and_amendments(number):
+    request = validate_bill_url(BILL + f"&docnum={number}&leg=109")
+    assert request.bill_number == number and request.legislature == "109"
+
+
 def test_accepts_explicit_default_tls_port_and_normalizes():
     assert validate_bill_url(BILL.replace(".gov/", ".gov:443/")).url == BILL
 
@@ -60,6 +70,11 @@ def test_accepts_explicit_default_tls_port_and_normalizes():
         "/FloorDocs/109/PDF/SI/LB966.pdf",
         "/FloorDocs/109/PDF/CS/LB966.pdf",
         "/FloorDocs/109/PDF/FN/LB966_20260409-091211.pdf",
+        "/FloorDocs/109/PDF/Intro/LR102.pdf",
+        "/FloorDocs/109/PDF/Intro/LR19CA.pdf",
+        "/FloorDocs/109/PDF/SI/LR22CA.pdf",
+        "/FloorDocs/109/PDF/CS/LR19CA.pdf",
+        "/FloorDocs/109/PDF/FN/LR19CA_20260409-091211.pdf",
     ],
 )
 def test_pdf_allowlist(path):
@@ -75,6 +90,11 @@ def test_pdf_allowlist(path):
         "/FloorDocs/109/PDF/Intro/../../secret.pdf",
         "/FloorDocs/109/PDF/Intro/%4cB966.pdf",
         "/FloorDocs/109/PDF/Intro/LB966.pdf.exe",
+        "/FloorDocs/109/PDF/Intro/LR0.pdf",
+        "/FloorDocs/109/PDF/Intro/LB19CA.pdf",
+        "/FloorDocs/109/PDF/Intro/LR19CAX.pdf",
+        # Special-session file names are not supported yet.
+        "/FloorDocs/108/PDF/Intro/LR6CA_S1.pdf",
     ],
 )
 def test_pdf_rejects_other_resources(suffix):

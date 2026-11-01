@@ -37,7 +37,7 @@ def test_bill_number_is_resolved_then_inspected(site):
     assert site.count("view_bill.php") == 1
 
 
-@pytest.mark.parametrize("text", ["", "abc", "LR5", "LB9A", "0", "1; rm"])
+@pytest.mark.parametrize("text", ["", "abc", "LR", "LB9A", "LB9CA", "0", "1; rm"])
 def test_bad_input_is_rejected_before_any_network_use(site, text):
     resolver = Resolver(site.bill_url)
     with pytest.raises(ApiError) as err:

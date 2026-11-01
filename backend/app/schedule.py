@@ -1,9 +1,10 @@
 """Read the Legislature's daily hearing schedule (calendar/hearings.php).
 
 Each committee hearing is a card with a header (name, room, time) and a table of items.
-Bills link to their own page by internal DocumentID, so no number lookup is needed.
-Anything that is not a verified LB bill link (appointments, resolutions, odd rows) is
-kept as an "other" item so it can be disclosed rather than silently dropped.
+Bills (LB), resolutions (LR) and constitutional amendments (LR...CA) link to their own page
+by internal DocumentID, so no number lookup is needed. Anything that is not a verified
+bill link (appointments, odd rows) is kept as an "other" item so it can be disclosed rather
+than silently dropped.
 """
 
 import re
@@ -13,11 +14,10 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
-from backend.app.services.security import BASE_URL, UnsafeUrlError, validate_bill_url
+from backend.app.services.security import BASE_URL, BILL_NUMBER, UnsafeUrlError, validate_bill_url
 
 HEARINGS_PATH = "/calendar/hearings.php"
 _DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
-_BILL_TEXT = re.compile(r"LB[1-9][0-9]*\Z")
 _LEGISLATURE = re.compile(r"\b([1-9][0-9]*)(?:st|nd|rd|th) Legislature\b")
 _PLACE = re.compile(r"Location:\s*(?P<place>.*?)\s*Time:\s*(?P<time>.*)\Z", re.S)
 
@@ -95,7 +95,7 @@ def _parse_item(td) -> HearingItem:
     label = _clean(label_cell.get_text(" "))
     document_id = None
     link = label_cell.find("a", href=True)
-    if link is not None and _BILL_TEXT.fullmatch(_clean(link.get_text())):
+    if link is not None and BILL_NUMBER.fullmatch(_clean(link.get_text())):
         try:
             request = validate_bill_url(urljoin(BASE_URL + HEARINGS_PATH, link["href"]))
         except UnsafeUrlError:

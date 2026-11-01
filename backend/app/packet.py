@@ -39,19 +39,26 @@ def parse_selection(selected: list[str]) -> set[DocumentKind]:
 def plan_packet(
     documents: tuple[DocumentResult, ...], selected: list[str], acknowledge_partial: bool
 ) -> list[DocumentResult]:
-    """Return documents to merge in fixed order, or raise PacketError."""
+    """Return documents to merge in fixed order, or raise PacketError.
+
+    A kind with no row at all (a fiscal note for a resolution whose page links none) cannot
+    be chosen and is not an omission.
+    """
     chosen = parse_selection(selected)
     by_kind = {doc.kind: doc for doc in documents}
     if DocumentKind.INTRODUCED not in chosen:
         raise PacketError("introduced_required", "The introduced bill is required in every packet")
     for kind in PACKET_ORDER:
-        if kind in chosen and by_kind[kind].status != Availability.READY:
+        unusable = kind not in by_kind or by_kind[kind].status != Availability.READY
+        if kind in chosen and unusable:
             raise PacketError(
                 "document_not_ready",
                 f"{KIND_LABELS[kind]} is not ready and cannot be included",
                 409,
             )
-    omitted = [KIND_LABELS[kind] for kind in PACKET_ORDER if kind not in chosen]
+    omitted = [
+        KIND_LABELS[kind] for kind in PACKET_ORDER if kind in by_kind and kind not in chosen
+    ]
     if omitted and not acknowledge_partial:
         raise PacketError(
             "acknowledgment_required",
@@ -68,7 +75,7 @@ def _ordinal(number: str) -> str:
 
 
 def packet_filename(bill: BillIdentity) -> str:
-    # Both parts were validated by the URL policy (LB digits, positive integer).
+    # Both parts were validated by the URL policy (bill number pattern, positive integer).
     return f"{bill.bill_number}_{_ordinal(bill.legislature)}-Legislature_packet.pdf"
 
 

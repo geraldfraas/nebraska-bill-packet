@@ -40,6 +40,12 @@ def redirect(location):
         ("966", "LB966"),
         ("1", "LB1"),
         ("123456", "LB123456"),
+        ("LR12", "LR12"),
+        ("lr 102", "LR102"),
+        ("LR19CA", "LR19CA"),
+        (" lr 19 ca ", "LR19CA"),
+        ("19CA", "LR19CA"),
+        ("451CA", "LR451CA"),
     ],
 )
 def test_parse_accepts_common_forms(text, expected):
@@ -56,13 +62,17 @@ def test_parse_accepts_common_forms(text, expected):
         ("-5", "invalid_bill_number"),
         ("45.1", "invalid_bill_number"),
         ("LB", "invalid_bill_number"),
+        ("LR", "invalid_bill_number"),
+        ("LR0", "invalid_bill_number"),
+        ("LR19CAX", "invalid_bill_number"),
+        ("CA", "invalid_bill_number"),
         ("1234567", "invalid_bill_number"),
         ("LB451; DROP", "invalid_bill_number"),
         ("../../x", "invalid_bill_number"),
         ("\uff14\uff15\uff11", "invalid_bill_number"),
-        ("LR12", "unsupported_bill"),
         ("LB451A", "unsupported_bill"),
-        ("451CA", "unsupported_bill"),
+        ("451A", "unsupported_bill"),
+        ("LB451CA", "unsupported_bill"),
     ],
 )
 def test_parse_rejects_bad_input(text, code):
@@ -86,6 +96,39 @@ def test_posts_the_sites_own_form_fields_and_accepts_its_redirect():
     assert request.method == "POST" and str(request.url) == SEARCH_URL
     body = request.content.decode()
     assert "Prefix=LB" in body and "Number=451" in body and "Suffix=" in body
+
+
+def test_amendments_post_the_lr_prefix_and_ca_suffix():
+    seen = []
+    location = "/bills/view_bill.php?DocumentID=59458&docnum=LR19CA&leg=109"
+    url = run(resolve_bill_url("LR19CA", transport=transport(redirect(location), seen)))
+    assert url == f"{BILL_PAGE}?DocumentID=59458&docnum=LR19CA&leg=109"
+    body = seen[0].content.decode()
+    assert "Prefix=LR" in body and "Number=19" in body and "Suffix=CA" in body
+
+
+def test_plain_resolutions_post_an_empty_suffix():
+    seen = []
+    location = "/bills/view_bill.php?DocumentID=44600&docnum=LR102&leg=107"
+    url = run(resolve_bill_url("LR102", transport=transport(redirect(location), seen)))
+    assert url == f"{BILL_PAGE}?DocumentID=44600&docnum=LR102&leg=107"
+    body = seen[0].content.decode()
+    assert "Prefix=LR" in body and "Number=102" in body and "CA" not in body
+
+
+def test_a_redirect_to_a_different_resolution_is_rejected():
+    location = f"{BILL_PAGE}?DocumentID=1&docnum=LR19&leg=109"
+    with pytest.raises(BillLookupError) as err:
+        run(resolve_bill_url("LR19CA", transport=transport(redirect(location))))
+    assert err.value.code == "lookup_mismatch"
+
+
+@pytest.mark.parametrize("number", ["19CA", "LB451CA", "LR", "", None])
+def test_resolve_refuses_non_canonical_numbers_without_any_request(number):
+    seen = []
+    with pytest.raises(BillLookupError) as err:
+        run(resolve_bill_url(number, transport=transport(redirect("/x"), seen)))
+    assert err.value.code == "invalid_bill_number" and seen == []
 
 
 @pytest.mark.parametrize(

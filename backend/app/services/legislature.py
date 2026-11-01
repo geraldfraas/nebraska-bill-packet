@@ -15,6 +15,7 @@ from backend.app.models import (
     FiscalDiscovery,
 )
 from backend.app.services.security import (
+    BILL_NUMBER_PATTERN,
     UnsafeUrlError,
     resolve_link,
     validate_bill_url,
@@ -24,7 +25,7 @@ from backend.app.services.security import (
 
 FIXED_PATH = re.compile(
     r"/FloorDocs/(?P<leg>[1-9][0-9]*)/PDF/(?P<folder>Intro|SI|CS)/"
-    r"(?P<bill>LB[1-9][0-9]*)\.pdf\Z"
+    r"(?P<bill>" + BILL_NUMBER_PATTERN + r")\.pdf\Z"
 )
 FOLDERS = {
     "Intro": DocumentKind.INTRODUCED,
