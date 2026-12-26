@@ -27,7 +27,7 @@ const root = path.resolve(__dirname, "..");
     if (p.includes("view_bill.php?DocumentID=63160")) return res(billPage("LB966", 63160));
     if (p.includes("view_bill.php?DocumentID=62944")) return res(billPage("LB829", 62944));
     if (p === "/bills/view_fiscal.php?DocumentID=63160") return res('<a href="../FloorDocs/109/PDF/FN/LB966_20260213-132956.pdf">a</a><a href="../FloorDocs/109/PDF/FN/LB966_20260409-091211.pdf">b</a>');
-    if (p === "/bills/view_fiscal.php?DocumentID=62944") return res("", "text/html", 302, { location: "/FloorDocs/109/PDF/FN/LB829_20260101-010101.pdf" });
+    if (p === "/bills/view_fiscal.php?DocumentID=62944") return res("<p>none</p>");
     if (/LB966_20260409|Intro\/LB|SI\/LB|LB829_2026/.test(p)) return res(p.includes("Intro") ? two : one, "application/pdf");
     return res("no", "text/html", 404);
   };
