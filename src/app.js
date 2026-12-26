@@ -297,6 +297,8 @@ async function readBillInput(text) {
 function addCover(pdf, fonts, title, subtitle, notice, items, footnote) {
   const { rgb } = PDFLib;
   const W = 612, H = 792, M = 54;
+  const FLOOR = M + 40; // the space under this is kept for the notice
+  const first = pdf.getPageCount();
   let page = pdf.addPage([W, H]), y = H - M;
   // The built-in fonts cover Western European text only.
   const safe = (font, text) => [...clean(text)].map((c) => {
@@ -321,7 +323,7 @@ function addCover(pdf, fonts, title, subtitle, notice, items, footnote) {
     if (line) lines.push(line);
     for (const l of lines) {
       const step = size * 1.3;
-      if (y - before - step < M) { page = pdf.addPage([W, H]); y = H - M; before = 0; }
+      if (y - before - step < FLOOR) { page = pdf.addPage([W, H]); y = H - M; before = 0; }
       y -= before + step;
       before = 0;
       page.drawText(l, { x: M + indent, y, size, font, color: rgb(0, 0, 0) });
@@ -329,13 +331,18 @@ function addCover(pdf, fonts, title, subtitle, notice, items, footnote) {
   };
   put(title, fonts.bold, 18);
   subtitle.forEach((s) => put(s, fonts.plain, 11, 0, 2));
-  put(notice, fonts.bold, 11, 0, 10);
   items.forEach((item, i) => {
     put(i + 1 + ". " + item.heading, fonts.bold, 11.5, 0, 12);
     if (item.detail) put(item.detail, fonts.plain, 10.5, 16, 2);
     item.notes.forEach((n) => put(n, fonts.plain, 9.5, 16, 2));
   });
   if (footnote) put(footnote, fonts.plain, 9, 0, 18);
+  // The notice sits at the foot of every agenda page.
+  for (const each of pdf.getPages().slice(first)) {
+    each.drawText(safe(fonts.bold, notice), {
+      x: M, y: M + 13, size: 10, font: fonts.bold, maxWidth: W - 2 * M, lineHeight: 13, color: rgb(0, 0, 0),
+    });
+  }
 }
 
 // Bookmarks: [{title, page, children: [...]}], pages counted from zero.
