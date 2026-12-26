@@ -66,6 +66,11 @@ const root = path.resolve(__dirname, "..");
   assert(await page.isDisabled("#download"));
   await page.check("#ack");
   await save("bill.pdf");
+  page.once("dialog", (d) => d.accept());
+  await Promise.all([page.waitForEvent("load"), page.click("#clear")]);
+  assert(await page.isHidden("#results"), "results cleared");
+  assert.strictEqual(await page.inputValue("#bill"), "");
+  assert.strictEqual(await page.inputValue("#day"), "");
   assert.deepStrictEqual(errors, []);
   await browser.close();
   // The relay refuses strangers and unlisted addresses.

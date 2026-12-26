@@ -642,3 +642,11 @@ $("day").addEventListener("change", () => { if (!busy) { $("hearings").replaceCh
 $("stop").addEventListener("click", () => { stopRequested = true; say("Stopping after this bill..."); });
 $("ack").addEventListener("change", refresh);
 $("download").addEventListener("click", () => run(buildPacket));
+// Forced clear: reloading drops anything in progress and everything collected.
+// It is never disabled, so it also gets a stuck page moving again.
+$("clear").addEventListener("click", () => {
+  if ((busy || result) && !confirm("Clear everything and start over?")) return;
+  $("hearing-form").reset();
+  $("bill-form").reset();
+  location.reload();
+});
