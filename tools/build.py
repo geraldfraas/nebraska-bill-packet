@@ -25,6 +25,16 @@ def main():
     (ROOT / "index.html").write_text(page, encoding="ascii")
     print("index.html", len(page), "bytes")
 
+    # Bill Watchlist shares the reading code: everything in app.js above the PDF building.
+    watch = (ROOT / "src/watch.html").read_text(encoding="utf-8")
+    core = app[: app.index("/* ---------- building the PDF ---------- */")]
+    script = core + (ROOT / "src/watch.js").read_text(encoding="utf-8")
+    assert "</script" not in script.lower()
+    watch = watch.replace("/*APP*/", js_ascii(script))
+    watch.encode("ascii")
+    (ROOT / "watch.html").write_text(watch, encoding="ascii")
+    print("watch.html", len(watch), "bytes")
+
 
 if __name__ == "__main__":
     main()

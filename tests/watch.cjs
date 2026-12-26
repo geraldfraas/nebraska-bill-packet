@@ -1,0 +1,63 @@
+// Watchlist check with a simulated Legislature. Run: node tests/watch.cjs
+const fs = require("fs"), path = require("path"), assert = require("assert");
+const { chromium } = require("playwright");
+const root = path.resolve(__dirname, "..");
+(async () => {
+  const tmp = fs.mkdtempSync("/tmp/watch-");
+  let round = 1, calls = 0;
+  const rows = (list) => `<table><thead><tr><th>Date</th><th>Description</th><th>Journal</th><th>Vote</th></tr></thead><tbody>${list.map(([d, w]) => `<tr><td>${d}</td><td>${w}</td><td>1</td><td></td></tr>`).join("")}</tbody></table>`;
+  const bill = (n, id, list, cs) => `<h2>${n} - Test title for ${n}</h2><ul><li>Introduced By: <a href="#">Riepe</a></li></ul><a href="../FloorDocs/109/PDF/Intro/${n}.pdf">I</a>${cs ? `<a href="../FloorDocs/109/PDF/CS/${n}.pdf">CS</a>` : ""}<a href="/bills/view_fiscal.php?DocumentID=${id}">Fiscal Note</a>${rows(list)}`;
+  const base = [["Jan 21, 2026", "Date of introduction"], ["Jan 23, 2026", "Referred to Health and Human Services Committee"], ["Feb 05, 2026", "Notice of hearing for February 11, 2026"]];
+  const serve = (p) => {
+    calls++;
+    if (p.includes("DocumentID=63078") && p.includes("view_bill")) return [bill("LB1212", 63078, round === 1 ? base : [...base, ["Feb 18, 2026", "Riepe priority bill"], ["Mar 10, 2026", "Placed on General File with AM2477"]], round > 1)];
+    if (p.includes("DocumentID=59015") && p.includes("view_bill")) return [bill("LB125", 59015, [["Jan 10, 2025", "Date of introduction"], ["Feb 05, 2025", "Notice of hearing for February 11, 2026"], ["Apr 17, 2026", "Indefinitely postponed"]], false)];
+    if (p.startsWith("/bills/view_fiscal")) { const n = p.includes("63078") ? "LB1212" : "LB125"; const stamps = round === 1 ? ["20260201-090000"] : ["20260201-090000", "20260301-090000"]; return [stamps.map((s) => `<a href="/FloorDocs/109/PDF/FN/${n}_${s}.pdf">x</a>`).join("")]; }
+    if (p.startsWith("/calendar/")) return [`<body>109th Legislature<div class="card"><div class="leg-header"><div class="row"><div>Health and Human Services</div></div><small>Location: Room 1510 Time: 1:30 PM</small></div><table>${["LB1212", "LB125"].map((n) => `<tr><td><div class="row"><div>${n}</div><div>x</div><div>y</div></div></td></tr>`).join("")}</table></div></body>`];
+    return ["", 404];
+  };
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, acceptDownloads: true });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", (route) => {
+    const u = new URL(route.request().url());
+    if (u.protocol === "file:") return route.continue();
+    if (u.hostname !== "relay.cameronstoolkit.com") return route.abort();
+    const [body, status = 200] = serve(u.pathname + u.search);
+    route.fulfill({ status, body, headers: { "access-control-allow-origin": "*", "access-control-expose-headers": "x-final-path", "x-final-path": u.pathname + u.search } });
+  });
+  await page.goto("file://" + root + "/watch.html");
+  const url = (id, n) => `https://nebraskalegislature.gov/bills/view_bill.php?DocumentID=${id}&docnum=${n}&leg=109`;
+  await page.fill("#add", url(63078, "LB1212") + ", " + url(59015, "LB125"));
+  await page.click("#add-form button");
+  await page.waitForFunction(() => document.querySelectorAll(".bill").length === 2 && !document.querySelector("#check").disabled, null, { timeout: 15000 }).catch(async (e) => { console.log(await page.innerText("main"), errors); throw e; });
+  let shown = await page.innerText("#list");
+  console.log(shown);
+  assert(/Hearing Set/.test(shown) && /Indefinitely Postponed/.test(shown) && /Test title for LB1212/.test(shown) && /Riepe/.test(shown));
+  const before = calls;
+  await page.click("text=Check for Updates");
+  await page.waitForSelector("text=within the last hour");
+  assert.strictEqual(calls, before, "no requests inside the hour");
+  await page.locator("textarea").first().fill("call sponsor");
+  round = 2;
+  await page.evaluate(() => { const l = JSON.parse(localStorage.getItem("bill-watch-v1")); l.forEach((b) => (b.checked -= 2 * 3600e3)); localStorage.setItem("bill-watch-v1", JSON.stringify(l)); });
+  await page.reload();
+  await page.click("text=Check for Updates");
+  await page.waitForSelector("text=Checked 2 of 2");
+  shown = await page.innerText("#list");
+  for (const want of ["General File", "Priority: Riepe priority bill", "Committee Statement Posted", "Revised Fiscal Note Posted", "03/10/2026: Placed on General File"]) assert(shown.includes(want), want);
+  assert.strictEqual(await page.locator("textarea").first().inputValue(), "call sponsor");
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal scroll");
+  await page.screenshot({ path: tmp + "/w.png" });
+  await page.check("#past");
+  const [d] = await Promise.all([page.waitForEvent("download"), page.click("#cal")]);
+  await d.saveAs(tmp + "/c.ics");
+  const ics = fs.readFileSync(tmp + "/c.ics", "utf8");
+  console.log(ics);
+  assert.strictEqual(ics.match(/BEGIN:VEVENT/g).length, 2);
+  assert(ics.includes("DTSTART;TZID=America/Chicago:20260211T133000") && ics.replace(/\r\n /g, "").includes("Same time as LB125"));
+  assert.deepStrictEqual(errors, []);
+  await browser.close();
+  console.log("ALL OK", tmp);
+})().catch((e) => { console.error(e); process.exit(1); });
