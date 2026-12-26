@@ -79,6 +79,30 @@ const STAGES = [
 ];
 const stageOf = (history) => (STAGES.find(([, re]) => history.some((h) => re.test(h.what))) || ["See History"])[0];
 
+// "Advanced to General File w/ AM701": the amendment number comes from the history.
+function statusOf(history) {
+  const stage = stageOf(history);
+  if (stage !== "General File") return stage;
+  const placed = history.find((h) => /placed on general file/i.test(h.what));
+  const am = /\bwith (AM\d+)/i.exec(placed ? placed.what : "");
+  return "Advanced to General File" + (am ? " w/ " + am[1] : "");
+}
+
+// Delaying motions filed and not yet decided or withdrawn. Cloture motions are not counted.
+function pendingMotions(history) {
+  const filed = new Set(), closed = new Set();
+  for (const { what } of history) {
+    const m = /\b(MO\d+)\b(.*)$/i.exec(what);
+    if (!m) continue;
+    const id = m[1].toUpperCase(), rest = m[2].trim();
+    if (/^(failed|prevailed|withdrawn|not considered|ruled out of order)\b/i.test(rest)) closed.add(id);
+    else if (/^(indefinitely postpone|bracket|recommit|reconsider)\b.*\bfiled$/i.test(rest)) filed.add(id);
+  }
+  return [...filed].filter((id) => !closed.has(id));
+}
+const FINISHED = ["Passed Over Veto", "Signed by Governor", "Vetoed", "Passed Final Reading", "Indefinitely Postponed"];
+const FILIBUSTER_AT = 3;
+
 function readHearing(history) {
   const entry = history.find((h) => /hearing/i.test(h.what) && /notice|cancel/i.test(h.what));
   if (!entry || /cancel/i.test(entry.what)) return "";
@@ -117,7 +141,7 @@ async function checkBill(b) {
   }
   const priority = history.find((h) => /priority bill/i.test(h.what));
   Object.assign(b, {
-    leg: info.leg, history, status: stageOf(history), hearing: readHearing(history),
+    leg: info.leg, history, status: statusOf(history), hearing: readHearing(history),
     priority: priority ? priority.what : "", cs: !!info.found.cs, fiscal,
     title: heading ? heading[1] : b.title, introducer: by ? by[1] : b.introducer,
     news: [...new Set([...b.news, ...news])].slice(-40),
@@ -268,17 +292,20 @@ async function restore(file) {
 function card(b) {
   const link = (label, path) => el("a", { href: SITE + path, target: "_blank", rel: "noopener" }, label);
   const sameDay = b.hearing >= today() ? bills.filter((o) => o !== b && o.hearing === b.hearing).map((o) => o.number) : [];
+  const motions = FINISHED.includes(b.status) ? [] : pendingMotions(b.history);
   const select = el("select", { onchange: (e) => { b.position = e.target.value; save(); } },
     ...POSITIONS.map((p) => el("option", { value: p, selected: p === b.position }, p || "Not Set")));
   return el("div", { class: "bill" },
     el("div", { class: "bill-head" }, el("strong", {}, b.number),
       b.introducer && el("span", { class: "muted" }, b.introducer),
       b.status && el("span", { class: "tag ready" }, b.status),
+      motions.length >= FILIBUSTER_AT && el("span", { class: "tag warn" }, "Possible Filibuster"),
       b.news.length > 0 && el("span", { class: "tag" }, "Updated")),
     b.title && el("p", {}, b.title),
     b.news.length > 0 && el("div", { class: "news" }, el("strong", {}, "New Since You Last Looked"),
       el("ul", {}, ...b.news.map((n) => el("li", {}, n))),
       el("button", { type: "button", class: "link", onclick: () => { b.news = []; save(); render(); } }, "Mark as Seen")),
+    motions.length >= FILIBUSTER_AT && el("p", { class: "error" }, motions.length + " motions pending: " + motions.join(", ")),
     b.priority && el("p", {}, "Priority: " + b.priority),
     b.hearing && el("p", {}, (b.hearing >= today() ? "Hearing: " : "Hearing Held: ") + shortDate(b.hearing),
       sameDay.length > 0 && el("span", { class: "tag" }, "Same Day as " + sameDay.join(", "))),
