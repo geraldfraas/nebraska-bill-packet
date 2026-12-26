@@ -1,106 +1,15 @@
-# Nebraska Bill Packet
+# Bill Packet
 
-A local Windows app that takes a Nebraska Legislature bill-page URL, shows which of four documents were found (introduced bill, statement of intent, committee statement, newest fiscal note), lets you choose the available ones, and downloads one merged PDF packet.
+One PDF of a committee hearing's (or one bill's) introduced copy, statement of intent,
+committee statement and newest fiscal note. Part of Cameron's Toolkit.
 
-## Windows quick start
+- `index.html`: the page, built by `python3 tools/build.py` from `src/`.
+- `relay/worker.js`: Cloudflare Worker that reads a fixed list of addresses on
+  nebraskalegislature.gov. Deployed by pasting it into the Cloudflare dashboard.
+- `tests/e2e.cjs`: page and relay together, with the Legislature's site simulated.
 
-1. Install Python 3.11 or newer from https://www.python.org/downloads/ . On the first installer screen tick **Add python.exe to PATH**.
-2. Get the project folder. Either run `git clone https://github.com/geraldfraas/nebraska-bill-packet.git` and then `git checkout feature/local-app` (until the pull request is merged), or open the repository on GitHub, choose the branch, then **Code > Download ZIP**, and extract it.
-3. Open the folder and double-click `start.bat`. The first run creates a private `.venv` folder and installs the dependencies (internet needed, a minute or two). Later runs start immediately.
-4. Your browser opens at http://127.0.0.1:8000 (the window prints the exact address; it moves to the next free port if 8000 is busy).
+## Hosting
+- GitHub Pages from `main`, custom domain in `CNAME`; DNS record `packet`, DNS only.
+- Relay: Cloudflare Worker with the custom domain `relay.cameronstoolkit.com`.
 
-No administrator rights, accounts, database or external hosting are used. Nothing is copied into PowerShell by hand.
-
-### Using it
-
-1. Paste a full bill-page URL, for example `https://nebraskalegislature.gov/bills/view_bill.php?DocumentID=63160&docnum=LB966&leg=109`, and press **Check documents**.
-2. Review the four rows. Each shows Ready, Not available or Could not verify, with a reason and a source link.
-3. Tick the optional documents you want. The introduced bill is required. If anything is left out, read the list and tick the acknowledgment box.
-4. Press **Download merged PDF**. The file is named like `LB966_109th-Legislature_packet.pdf`, with documents in the order introduced bill, statement of intent, committee statement, newest fiscal note.
-
-### Stop and restart
-
-Press Ctrl+C in the black window (answer Y if Windows asks to terminate the batch job) or close the window. To restart, double-click `start.bat` again. After updating the project files run `start.bat --reinstall` once so new dependencies are installed.
-
-### If it will not start
-
-The window explains the problem and waits for a key. Typical causes: Python is not installed or older than 3.11; the package install failed (check the internet connection); another copy is using the port (close it, or run `start.bat --port 8100`).
-
-## Manual acceptance test
-
-These steps have to be done by a person on Windows against the live site; they have not been run by the author of this change.
-
-1. Double-click `start.bat` from a fresh folder. Confirm the browser opens and no PowerShell commands were needed.
-2. Paste the LB966 bill-page URL and check. Confirm the heading reads "LB966 \u2014 109th Legislature", four rows appear, and each row has a status, a reason and, where known, a source link.
-3. Press **Download merged PDF** with everything available selected (acknowledge if prompted). Open the PDF. Confirm the order (introduced bill first, newest fiscal note last), that the bookmarks pane lists the included documents, and that the fiscal note is the newest timestamp on https://nebraskalegislature.gov/bills/view_fiscal.php?DocumentID=63160 .
-4. Repeat with the LB650 bill-page URL.
-5. Untick an optional document and confirm the omission list and acknowledgment box appear and the button stays disabled until you tick the box.
-6. Paste `https://example.com/` and confirm a readable error appears and nothing is requested from that site.
-7. Check a bill, wait 15 minutes, then press Download. Confirm the message says the results expired.
-8. Close the window and confirm http://127.0.0.1:8000 no longer responds.
-
-## Development
-
-Python 3.11 or newer:
-
-```text
-python -m pip install -e ".[dev]"
-python -m pytest -q
-python -m ruff check backend tests run.py
-node --test frontend/tests/checklist.test.js
-python run.py --self-test
-```
-
-GitHub Actions runs these on Python 3.11, 3.12 and 3.13 on Ubuntu and Windows. Local results and CI results are different evidence; the live Legislature site is not contacted by any automated test.
-
-## How it works
-
-`run.py` binds a loopback-only socket and starts one FastAPI process that serves both the page and the API. `POST /api/inspect` validates the URL, runs the existing `DocumentFetcher` (URL allowlist, redirect validation, size/time limits, subprocess PDF validation), and keeps the validated bytes in memory under an unguessable identifier. `POST /api/results/{id}/packet` merges those exact bytes with pypdf in the fixed order. Nothing is fetched again at that step.
-
-Limits (`backend/app/settings.py`): 15 minutes result lifetime, at most 3 retained results and 96 MiB retained bytes (oldest evicted first), 2 concurrent inspections, one merge at a time, 16 KiB request bodies.
-
-The local API accepts only requests whose Host is `127.0.0.1:<port>` or `localhost:<port>`; POST/DELETE also need a same-origin Origin and `application/json`. No CORS headers are sent.
-
-### Merge location
-
-The earlier architecture planned merging in the browser with pdf-lib. This version merges on the local server with pypdf because pdf-lib could not be vendored or verified here. See [Architecture](docs/architecture.md). The browser only checks that the returned file starts with `%PDF-` before saving it.
-
-## Python retrieval API
-
-```python
-import asyncio
-
-from backend.app.services.fetcher import DocumentFetcher
-
-
-async def inspect_bill():
-    async with DocumentFetcher() as fetcher:
-        packet = await fetcher.retrieve_bill(
-            "https://nebraskalegislature.gov/bills/view_bill.php?DocumentID=63160"
-        )
-    for document in packet.documents:
-        print(document.kind.value, document.status.value, document.reason)
-    return packet
-
-
-packet = asyncio.run(inspect_bill())
-```
-
-`retrieve_bill` raises `RetrievalError` when the bill source cannot be verified; individual PDF and fiscal-source failures are recorded in the four fixed-order result rows. Invalid input URLs raise `UnsafeUrlError` before network access. `FetchLimits` in `backend/app/config.py` controls per-PDF/HTML bytes, total packet bytes, concurrency, redirects, page count, decoded PDF bytes, network timeouts and PDF validation time (defaults: 15 MiB per PDF, 2 MiB per HTML source, 40 MiB packet budget, two concurrent operations, three redirects, 30-second request deadline, 10 seconds validation).
-
-## Failure semantics
-
-Only HTTP 404/410 from an identity-bound PDF URL is Not available. Access denials, rate limits, server errors, network/time limits, malformed sources, unsafe redirects, size-limit failures and unreadable PDFs are Could not verify. Missing fixed-document links are probed at their exact supported paths only after successful bill discovery. Empty or undiscovered fiscal listings remain Could not verify; no fiscal timestamp is guessed. Redirects must preserve the exact PDF URL, including the fiscal-note timestamp. The newest fiscal note is the only fiscal PDF requested, and an older one is never substituted.
-
-## Remaining limits
-
-- PDF validation is structural/content-stream parsing, not visual rendering, font/image verification, or a malware scan. Encrypted or nonconforming PDFs may be rejected conservatively.
-- The parser subprocess has a hard address-space cap on POSIX. Windows has byte/page/decoded-content limits and a killable validation deadline, but no OS-enforced memory cap. Merging runs in-process on already validated bytes.
-- The merge happens on the server, not in the browser (see above); there is no browser-side PDF load check beyond the `%PDF-` header.
-- The interface and `start.bat` were not executed in a browser or on Windows by the author; see the manual acceptance test.
-- Limits are for one local user, not a multi-user server. No unattended or high-volume crawling is implemented or authorized.
-- Coverage is ordinary LB bills and supported paths, not every historical legislature, resolution or special session.
-
-## Data handling
-
-No database, accounts, external hosting, persistent document library or downloaded PDFs. Retained documents live only in process memory until they expire or the app is closed. Do not commit PDFs, generated packets, credentials or local environment files. See also [document rules](docs/document-rules.md) and the earlier [discovery milestone](docs/discovery.md).
+The earlier local Windows app is in this repository's history, before the web version.
