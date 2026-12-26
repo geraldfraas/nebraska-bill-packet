@@ -66,6 +66,8 @@ const root = path.resolve(__dirname, "..");
   assert(await page.isDisabled("#download"));
   await page.check("#ack");
   await save("bill.pdf");
+  await page.check("#duplex");
+  await save("duplex.pdf");
   page.once("dialog", (d) => d.accept());
   await Promise.all([page.waitForEvent("load"), page.click("#clear")]);
   assert(await page.isHidden("#results"), "results cleared");

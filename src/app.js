@@ -385,6 +385,14 @@ async function appendDoc(pdf, doc, label) {
   }
 }
 
+// For two-sided printing: after an odd number of pages, add a blank back side.
+function padToSheet(pdf) {
+  const count = pdf.getPageCount();
+  if (count % 2 === 0) return;
+  const { width, height } = pdf.getPage(count - 1).getSize();
+  pdf.addPage([width, height]);
+}
+
 const ordinal = (n) => {
   const x = Number(n);
   if (x % 100 >= 10 && x % 100 <= 20) return x + "th";
@@ -582,6 +590,7 @@ async function buildPacket() {
   say("Building the PDF...");
   const pdf = await PDFLib.PDFDocument.create();
   const bookmarks = [];
+  const duplex = $("duplex").checked;
   let name, title;
   if (result.type === "hearing") {
     const { hearing, day, legislature } = result;
@@ -609,6 +618,7 @@ async function buildPacket() {
       "Compiled from the Legislature's hearing schedule for " + day +
       ". The listed order may not be the order bills are heard. Committee statements are not expected before a hearing.");
     bookmarks.push({ title: "Agenda", page: 0 });
+    if (duplex) padToSheet(pdf);
     const slug = hearing.committee.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "Committee";
     name = slug + "_" + day + "_hearing-packet.pdf";
     title = hearing.committee + " hearing, " + day;
@@ -620,6 +630,7 @@ async function buildPacket() {
     for (const doc of docs) {
       children.push({ title: LABELS[doc.kind], page: pdf.getPageCount() });
       await appendDoc(pdf, doc, item.label);
+      if (duplex) padToSheet(pdf);
     }
     if (result.type === "hearing") {
       bookmarks.push({ title: item.introducer ? item.label + " - " + item.introducer : item.label, page: start, children });
@@ -631,6 +642,7 @@ async function buildPacket() {
   }
   addBookmarks(pdf, bookmarks);
   pdf.setTitle(title);
+  if (duplex) name = name.replace(/\.pdf$/, "_two-sided.pdf");
   const bytes = await pdf.save();
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
   const link = el("a", { href: url, download: name });
