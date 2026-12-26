@@ -45,7 +45,7 @@ footer{margin-top:24px;color:var(--muted);font-size:.85rem}
 <main>
   <h1>Bill Packet</h1>
   <p class="muted">One PDF with each bill's introduced copy, statement of intent, committee statement and newest fiscal note.</p>
-  <p><button type="button" id="clear">Clear all</button></p>
+  <p><button type="button" id="clear">Clear All</button></p>
 
   <details id="setup">
     <summary>Setup</summary>
@@ -55,19 +55,19 @@ footer{margin-top:24px;color:var(--muted);font-size:.85rem}
   </details>
 
   <section>
-    <h2>Committee hearing</h2>
+    <h2>Committee Hearing</h2>
     <form id="hearing-form">
-      <label class="field">Hearing date <input type="date" id="day"></label>
-      <button type="submit" class="act">Show hearings</button>
+      <label class="field">Hearing Date <input type="date" id="day"></label>
+      <button type="submit" class="act">Show Hearings</button>
     </form>
     <ul id="hearings"></ul>
   </section>
 
   <section>
-    <h2>Single bill</h2>
+    <h2>Single Bill</h2>
     <form id="bill-form">
-      <label class="field">Bill number or bill page address <input type="text" id="bill" placeholder="LB966" autocomplete="off"></label>
-      <button type="submit" class="act">Check documents</button>
+      <label class="field">Bill Number or Bill Page Address <input type="text" id="bill" placeholder="LB966" autocomplete="off"></label>
+      <button type="submit" class="act">Check Documents</button>
     </form>
   </section>
 
@@ -79,11 +79,11 @@ footer{margin-top:24px;color:var(--muted);font-size:.85rem}
     <div id="list"></div>
     <section>
       <div id="partial" hidden>
-        <strong>Left out of this packet:</strong>
+        <strong>Left Out of This Packet:</strong>
         <ul id="omissions"></ul>
         <label><input type="checkbox" id="ack"> I understand the packet will not include these.</label>
       </div>
-      <p><label><input type="checkbox" id="duplex" autocomplete="off"> Print friendly (two-sided)</label><br>
+      <p><label><input type="checkbox" id="duplex" autocomplete="off"> Print Friendly (Two-Sided)</label><br>
         <span class="muted">Adds blank pages so each document starts on a new sheet.</span></p>
       <p><button type="button" id="download" disabled>Download PDF</button> <span class="muted" id="why"></span></p>
     </section>

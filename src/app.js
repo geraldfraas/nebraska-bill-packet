@@ -7,8 +7,8 @@ const RELAY = "https://relay.cameronstoolkit.com";
 const SITE = "https://nebraskalegislature.gov";
 const KINDS = ["introduced", "soi", "cs", "fiscal"];
 const LABELS = {
-  introduced: "Introduced bill", soi: "Statement of intent",
-  cs: "Committee statement", fiscal: "Fiscal note (newest)",
+  introduced: "Introduced Bill", soi: "Statement of Intent",
+  cs: "Committee Statement", fiscal: "Fiscal Note (Newest)",
 };
 const FOLDERS = { introduced: "Intro", soi: "SI", cs: "CS" };
 const BILL = "(?:LB[1-9]\\d*|LR[1-9]\\d*(?:CA)?)";
@@ -461,8 +461,8 @@ async function showHearings() {
     $("hearings").append(el("li", {},
       el("div", {}, el("strong", {}, hearing.committee),
         el("span", { class: "muted" }, [hearing.location, hearing.time,
-          bills + (bills === 1 ? " bill" : " bills"), other ? other + " other" : ""].filter(Boolean).join(" \u00b7 "))),
-      el("button", { type: "button", class: "act", onclick: () => run(() => collectHearing(hearing)) }, "Collect these bills")));
+          bills + (bills === 1 ? " Bill" : " Bills"), other ? other + " Other" : ""].filter(Boolean).join(" \u00b7 "))),
+      el("button", { type: "button", class: "act", onclick: () => run(() => collectHearing(hearing)) }, "Collect These Bills")));
   }
   say("");
 }
@@ -511,13 +511,13 @@ async function collectOne() {
 function docRow(doc) {
   const box = el("input", { type: "checkbox", checked: doc.status === "ready", disabled: doc.status !== "ready", onchange: refresh });
   doc.box = box;
-  const text = { ready: "Ready", missing: "Not posted", unverified: "Could not load" }[doc.status];
+  const text = { ready: "Ready", missing: "Not Posted", unverified: "Could Not Load" }[doc.status];
   const detail = doc.status === "ready" ? doc.pages + (doc.pages === 1 ? " page" : " pages") : doc.reason;
   return el("li", { class: "doc" },
     el("label", {}, box, " " + LABELS[doc.kind]),
     el("span", { class: "tag " + doc.status }, text),
     el("span", { class: "muted" }, detail),
-    doc.path ? el("a", { href: SITE + doc.path, target: "_blank", rel: "noopener" }, "source") : null);
+    doc.path ? el("a", { href: SITE + doc.path, target: "_blank", rel: "noopener" }, "View Source") : null);
 }
 
 function render(title) {
@@ -555,14 +555,14 @@ function plan() {
     if (!item.id) return { entry, docs: [], omitted: [] };
     let docs = [], omitted = [];
     if (!bill) omitted = [entry.problem];
-    else if (!entry.box.checked) omitted = [bill.docs[0].status === "ready" ? "left out by choice" : "introduced bill " + (bill.docs[0].status === "missing" ? "not posted" : "could not be loaded")];
+    else if (!entry.box.checked) omitted = [bill.docs[0].status === "ready" ? "Left Out by Choice" : "Introduced Bill " + (bill.docs[0].status === "missing" ? "Not Posted" : "Could Not Load")];
     else {
       docs = bill.docs.filter((d) => d.box.checked && d.status === "ready");
       for (const d of bill.docs) {
         if (docs.includes(d)) continue;
         // A committee statement is written after the hearing, so none yet is normal.
         if (result.type === "hearing" && d.kind === "cs" && d.status === "missing") continue;
-        const why = { ready: "left out by choice", missing: "not posted", unverified: "could not be loaded" }[d.status];
+        const why = { ready: "Left Out by Choice", missing: "Not Posted", unverified: "Could Not Load" }[d.status];
         omitted.push(LABELS[d.kind] + " (" + why + ")");
       }
     }
@@ -599,7 +599,7 @@ async function buildPacket() {
       bold: await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold),
     };
     const date = new Date(day + "T12:00:00");
-    const subtitle = ["Public hearing - " + date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })];
+    const subtitle = ["Public Hearing - " + date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })];
     const place = [hearing.location, hearing.time].filter(Boolean).join(" - ");
     if (place) subtitle.push(place);
     if (legislature) subtitle.push(ordinal(legislature) + " Legislature");
@@ -607,7 +607,7 @@ async function buildPacket() {
       const { item } = entry, notes = [];
       if (!item.id) notes.push("No documents: this item is not a bill.");
       if (docs.length) notes.push("Included: " + docs.map((d) => LABELS[d.kind]).join(", "));
-      if (omitted.length) notes.push("Not included: " + omitted.join("; "));
+      if (omitted.length) notes.push("Not Included: " + omitted.join("; "));
       if (item.note) notes.push(item.note);
       return { heading: item.introducer ? item.label + " - " + item.introducer : item.label, detail: item.description, notes };
     });
