@@ -294,7 +294,7 @@ async function readBillInput(text) {
 }
 
 /* ---------- building the PDF ---------- */
-function addCover(pdf, fonts, title, subtitle, items, footnote) {
+function addCover(pdf, fonts, title, subtitle, notice, items, footnote) {
   const { rgb } = PDFLib;
   const W = 612, H = 792, M = 54;
   let page = pdf.addPage([W, H]), y = H - M;
@@ -329,6 +329,7 @@ function addCover(pdf, fonts, title, subtitle, items, footnote) {
   };
   put(title, fonts.bold, 18);
   subtitle.forEach((s) => put(s, fonts.plain, 11, 0, 2));
+  put(notice, fonts.bold, 11, 0, 10);
   items.forEach((item, i) => {
     put(i + 1 + ". " + item.heading, fonts.bold, 11.5, 0, 12);
     if (item.detail) put(item.detail, fonts.plain, 10.5, 16, 2);
@@ -593,7 +594,10 @@ async function buildPacket() {
       if (item.note) notes.push(item.note);
       return { heading: item.introducer ? item.label + " - " + item.introducer : item.label, detail: item.description, notes };
     });
-    addCover(pdf, fonts, hearing.committee, subtitle, items,
+    // Some names already say what the body is, such as "Executive Board".
+    const body = /\b(committee|board)\b/i.test(hearing.committee) ? hearing.committee : hearing.committee + " Committee";
+    const notice = "This is not an official agenda of the business of the " + body + " or the Nebraska Legislature.";
+    addCover(pdf, fonts, hearing.committee, subtitle, notice, items,
       "Compiled from the Legislature's hearing schedule for " + day +
       ". The listed order may not be the order bills are heard. Committee statements are not expected before a hearing.");
     bookmarks.push({ title: "Agenda", page: 0 });
