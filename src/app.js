@@ -567,7 +567,7 @@ function plan() {
       }
     }
     const whole = !bill || !entry.box.checked;
-    omitted.forEach((text) => omissions.push(item.label + (whole ? " (whole bill): " : ": ") + text));
+    omitted.forEach((text) => omissions.push(item.label + (whole ? " (Whole Bill): " : ": ") + text));
     return { entry, docs, omitted };
   });
   const invalid = entries.some((p) => p.docs.length && p.docs[0].kind !== "introduced");
