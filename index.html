@@ -392,7 +392,7 @@ async function readBillInput(text) {
   const raw = text.trim();
   if (/^https?:/i.test(raw)) {
     const ref = billRef(siteUrl(raw, "/"));
-    if (!ref) throw new Problem("That is not a Nebraska Legislature bill page address.");
+    if (!ref) throw new Problem("That is not a valid bill page address.");
     return ref;
   }
   const value = raw.replace(/\s+/g, "").toUpperCase();
@@ -722,7 +722,7 @@ async function buildPacket() {
     });
     // Some names already say what the body is, such as "Executive Board".
     const body = /\b(committee|board)\b/i.test(hearing.committee) ? hearing.committee : hearing.committee + " Committee";
-    const notice = "This is not an official agenda of the business of the " + body + " or the Nebraska Legislature.";
+    const notice = "This is not an official agenda of the business of the " + body + " or the Legislature.";
     addCover(pdf, fonts, hearing.committee, subtitle, notice, items,
       "Compiled from the Legislature's hearing schedule for " + day +
       ". The listed order may not be the order bills are heard. Committee statements are not expected before a hearing.");
