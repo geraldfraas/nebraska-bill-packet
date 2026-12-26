@@ -182,7 +182,8 @@ function noteStamp(path, bill) {
   return same ? m.slice(1).join("") : null;
 }
 
-function newestNote(html, path, bill) {
+// Every listed note for this bill, newest first.
+function listNotes(html, path, bill) {
   const notes = [];
   for (const a of parse(html).querySelectorAll("a[href]")) {
     const href = a.getAttribute("href");
@@ -195,7 +196,15 @@ function newestNote(html, path, bill) {
   }
   if (!notes.length) throw Object.assign(new Problem("No fiscal note is posted yet.", true), { noNote: true });
   notes.sort((a, b) => b.stamp.localeCompare(a.stamp));
-  return notes[0].path;
+  return [...new Set(notes.map((n) => n.path))];
+}
+
+// "02/13/2026 1:29 PM", taken from the note's file name.
+function noteDate(path, bill) {
+  const s = noteStamp(path, bill);
+  const hour = Number(s.slice(8, 10));
+  return s.slice(4, 6) + "/" + s.slice(6, 8) + "/" + s.slice(0, 4) + " " +
+    (hour % 12 || 12) + ":" + s.slice(10, 12) + (hour < 12 ? " AM" : " PM");
 }
 
 /* ---------- documents ---------- */
@@ -243,8 +252,14 @@ async function fiscalDoc(bill) {
       if (noteStamp(got.path, bill)) return await readyDoc("fiscal", got.path, got.bytes);
       throw new Problem("The fiscal note list redirected somewhere unexpected.");
     }
-    const note = newestNote(new TextDecoder("utf-8").decode(got.bytes), bill.fiscal, bill);
-    return await fetchDoc("fiscal", note);
+    const [newest, ...older] = listNotes(new TextDecoder("utf-8").decode(got.bytes), bill.fiscal, bill);
+    const doc = await fetchDoc("fiscal", newest);
+    if (older.length) {
+      doc.older = older; // fetched only if asked for
+      doc.label = "Fiscal Note (Newest, " + noteDate(newest, bill) + ")";
+      doc.olderLabels = older.map((path) => "Fiscal Note (Older, " + noteDate(path, bill) + ")");
+    }
+    return doc;
   } catch (e) {
     const failed = failedDoc("fiscal", bill.fiscal, e);
     // A list that fails to load does not prove there is no note.
@@ -375,13 +390,15 @@ function addBookmarks(pdf, tree) {
   pdf.catalog.set(PDFName.of("Outlines"), rootRef);
 }
 
+const docLabel = (doc) => doc.label || LABELS[doc.kind];
+
 async function appendDoc(pdf, doc, label) {
   try {
     const source = await PDFLib.PDFDocument.load(doc.bytes, { updateMetadata: false });
     const copied = await pdf.copyPages(source, source.getPageIndices());
     copied.forEach((p) => pdf.addPage(p));
   } catch (e) {
-    throw new Problem("The " + LABELS[doc.kind].toLowerCase() + " for " + label + " could not be combined.");
+    throw new Problem("The " + docLabel(doc).toLowerCase() + " for " + label + " could not be combined.");
   }
 }
 
@@ -508,17 +525,44 @@ async function collectOne() {
   render(bill.number + ", " + ordinal(bill.leg) + " Legislature");
 }
 
-function docRow(doc) {
-  const box = el("input", { type: "checkbox", checked: doc.status === "ready", disabled: doc.status !== "ready", onchange: refresh });
+function docRow(doc, ticked = true) {
+  const box = el("input", { type: "checkbox", checked: ticked && doc.status === "ready", disabled: doc.status !== "ready", onchange: refresh });
   doc.box = box;
   const text = { ready: "Ready", missing: "Not Posted", unverified: "Could Not Load" }[doc.status];
   const detail = doc.status === "ready" ? doc.pages + (doc.pages === 1 ? " page" : " pages") : doc.reason;
   return el("li", { class: "doc" },
-    el("label", {}, box, " " + LABELS[doc.kind]),
+    el("label", {}, box, " " + docLabel(doc)),
     el("span", { class: "tag " + doc.status }, text),
     el("span", { class: "muted" }, detail),
     doc.path ? el("a", { href: SITE + doc.path, target: "_blank", rel: "noopener" }, "View Source") : null);
 }
+
+// Older fiscal notes are optional extras: leaving them out is not reported as an omission.
+function olderRows(newest) {
+  const list = el("ul", { class: "older" });
+  const button = el("button", { type: "button", class: "act link", onclick: () => run(showOlder) },
+    "Show Older Versions (" + newest.older.length + ")");
+  async function showOlder() {
+    const loaded = [];
+    for (let i = 0; i < newest.older.length; i++) {
+      say("Loading older fiscal notes (" + (i + 1) + " of " + newest.older.length + ")...");
+      const doc = await fetchDoc("fiscal", newest.older[i]);
+      doc.label = newest.olderLabels[i];
+      loaded.push(doc);
+    }
+    const size = (docs) => docs.reduce((n, d) => n + (d.bytes?.length || 0), 0);
+    const held = result.entries.reduce((n, e) => n + (e.bill ? size(withOlder(e.bill)) : 0), 0);
+    if (held + size(loaded) > MAX_TOTAL) throw new Problem("Those older notes would make the packet too large.");
+    newest.extra = loaded;
+    list.replaceChildren(...loaded.map((d) => docRow(d, false)));
+    button.remove();
+    say("");
+  }
+  return el("li", { class: "doc-more" }, button, list);
+}
+
+// A bill's documents, with any loaded older notes right after the newest one.
+const withOlder = (bill) => bill.docs.flatMap((d) => [d, ...(d.extra || [])]);
 
 function render(title) {
   say("");
@@ -537,7 +581,7 @@ function render(title) {
     card.append(head);
     if (item.description) card.append(el("p", {}, item.description));
     if (item.note) card.append(el("p", { class: "muted" }, item.note));
-    if (bill) card.append(el("ul", { class: "docs" }, ...bill.docs.map(docRow)));
+    if (bill) card.append(el("ul", { class: "docs" }, ...bill.docs.flatMap((d) => d.older ? [docRow(d), olderRows(d)] : [docRow(d)])));
     else card.append(el("p", { class: "muted" }, entry.problem || "No documents: this item is not a bill. It appears on the agenda page only."));
     if (bill && bill.docs[0].status !== "ready") card.append(el("p", { class: "error" }, "The introduced bill is not ready, so this bill cannot be included."));
     list.append(card);
@@ -557,13 +601,13 @@ function plan() {
     if (!bill) omitted = [entry.problem];
     else if (!entry.box.checked) omitted = [bill.docs[0].status === "ready" ? "Left Out by Choice" : "Introduced Bill " + (bill.docs[0].status === "missing" ? "Not Posted" : "Could Not Load")];
     else {
-      docs = bill.docs.filter((d) => d.box.checked && d.status === "ready");
+      docs = withOlder(bill).filter((d) => d.box.checked && d.status === "ready");
       for (const d of bill.docs) {
         if (docs.includes(d)) continue;
         // A committee statement is written after the hearing, so none yet is normal.
         if (result.type === "hearing" && d.kind === "cs" && d.status === "missing") continue;
         const why = { ready: "Left Out by Choice", missing: "Not Posted", unverified: "Could Not Load" }[d.status];
-        omitted.push(LABELS[d.kind] + " (" + why + ")");
+        omitted.push(docLabel(d) + " (" + why + ")");
       }
     }
     const whole = !bill || !entry.box.checked;
@@ -606,7 +650,7 @@ async function buildPacket() {
     const items = p.entries.map(({ entry, docs, omitted }) => {
       const { item } = entry, notes = [];
       if (!item.id) notes.push("No documents: this item is not a bill.");
-      if (docs.length) notes.push("Included: " + docs.map((d) => LABELS[d.kind]).join(", "));
+      if (docs.length) notes.push("Included: " + docs.map(docLabel).join(", "));
       if (omitted.length) notes.push("Not Included: " + omitted.join("; "));
       if (item.note) notes.push(item.note);
       return { heading: item.introducer ? item.label + " - " + item.introducer : item.label, detail: item.description, notes };
@@ -628,7 +672,7 @@ async function buildPacket() {
     const { item, bill } = entry;
     const start = pdf.getPageCount(), children = [];
     for (const doc of docs) {
-      children.push({ title: LABELS[doc.kind], page: pdf.getPageCount() });
+      children.push({ title: docLabel(doc), page: pdf.getPageCount() });
       await appendDoc(pdf, doc, item.label);
       if (duplex) padToSheet(pdf);
     }
