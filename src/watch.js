@@ -369,7 +369,7 @@ const SORTS = {
   date: { key: (b) => b.history[0]?.date || "", words: ["Newest First", "Oldest First"] },
   status: { key: (b) => (b.history.length ? STAGE_ORDER.indexOf(stageOf(b.history)) : -1), words: ["Furthest First", "Earliest First"] },
 };
-let sortBy = "added", descending = true;
+let sortBy = "added", descending = false;
 
 function sorted() {
   const sort = SORTS[sortBy];
@@ -419,10 +419,10 @@ setTheme(storage(THEME));
 $("theme").addEventListener("click", () => { const next = darkNow() ? "light" : "dark"; storage(THEME, next); setTheme(next); });
 
 load();
-[sortBy, descending] = (([by, way]) => [Object.hasOwn(SORTS, by) ? by : "added", way !== "up"])(storage(SORT_KEY).split(" "));
+[sortBy, descending] = (([by, way]) => [Object.hasOwn(SORTS, by) ? by : "added", way === "down"])(storage(SORT_KEY).split(" "));
 showSort();
 render();
-$("sort").addEventListener("change", (e) => setSort(e.target.value, true));
+$("sort").addEventListener("change", (e) => setSort(e.target.value, false));
 $("direction").addEventListener("click", () => setSort(sortBy, !descending));
 $("add-form").addEventListener("submit", (e) => { e.preventDefault(); run(addBills); });
 $("clear").addEventListener("click", async () => {
