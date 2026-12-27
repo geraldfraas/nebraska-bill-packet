@@ -99,6 +99,33 @@ const root = path.resolve(__dirname, "..");
   await page.click("#theme");
   await page.click("#theme");
   assert.strictEqual(await bg(), light);
+  // Sorting, on made-up bills.
+  const order = async (by, flip) => {
+    await page.selectOption("#sort", by);
+    if (flip) await page.click("#direction");
+    return page.$$eval("tbody.bill strong:first-of-type", (n) => n.map((x) => x.textContent).filter((t) => /^L[BR]\d/.test(t)));
+  };
+  const kept = await page.evaluate(() => JSON.stringify(bills));
+  await page.evaluate(() => {
+    const make = (number, news, rows) => tidy({ id: number.slice(2), number, leg: "109", news, history: rows.map(([date, what]) => ({ date, what })) });
+    bills = [
+      make("LB89", ["a"], [["2025-06-06", "Approved by Governor"], ["2025-01-14", "Referred to Government Committee"]]),
+      make("LB1212", ["a", "b"], [["2026-03-10", "Placed on General File"], ["2026-01-23", "Referred to Health Committee"]]),
+      make("LB125", [], [["2025-04-17", "Indefinitely postponed"]]),
+      make("LB7", [], [["2025-01-10", "Date of introduction"]]),
+    ];
+    render();
+  });
+  assert.deepStrictEqual(await order("number"), ["LB1212", "LB125", "LB89", "LB7"]);
+  assert.deepStrictEqual(await order("number", true), ["LB7", "LB89", "LB125", "LB1212"]);
+  assert.deepStrictEqual(await order("updates"), ["LB1212", "LB89", "LB7", "LB125"]);
+  assert.deepStrictEqual(await order("date"), ["LB1212", "LB89", "LB125", "LB7"]);
+  assert.deepStrictEqual(await order("status"), ["LB89", "LB1212", "LB7", "LB125"]);
+  assert.deepStrictEqual(await order("status", true), ["LB7", "LB1212", "LB89", "LB125"]);
+  assert.deepStrictEqual(await order("committee"), ["LB1212", "LB89", "LB7", "LB125"]);
+  assert.deepStrictEqual(await order("committee", true), ["LB89", "LB1212", "LB7", "LB125"]);
+  await page.screenshot({ path: tmp + "/sort.png" });
+  await page.evaluate((s) => { bills = JSON.parse(s); setSort("added", true); }, kept);
   // Remove uses the same pop-up.
   await page.click("text=Remove >> nth=0");
   assert((await page.innerText("#confirm")).includes("Are You Sure?"));

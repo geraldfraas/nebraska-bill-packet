@@ -355,10 +355,53 @@ function rows(b) {
     b.problem && el("div", { class: "error" }, b.problem)));
   return el("tbody", { class: "bill" }, main, ...(extra ? [extra] : []));
 }
+/* ---------- sorting ---------- */
+const SORT_KEY = "bill-watch-sort";
+// Earliest to latest. Postponed bills and unknown stages have no place here and stay at the bottom.
+const STAGE_ORDER = ["Introduced", "In Committee", "Hearing Set", "General File", "Select File",
+  "Advanced to Final Reading", "Passed Final Reading", "Vetoed", "Passed Over Veto", "Signed by Governor"];
+const billValue = (n) => (n.startsWith("LR") ? 1e7 : 0) + Number(n.replace(/\D/g, ""));
+const SORTS = {
+  added: null,
+  committee: { key: (b) => committeeOf(b.history), words: ["Z to A", "A to Z"] },
+  updates: { key: (b) => b.news.length, words: ["Most First", "Fewest First"] },
+  number: { key: (b) => billValue(b.number), words: ["Highest First", "Lowest First"] },
+  date: { key: (b) => b.history[0]?.date || "", words: ["Newest First", "Oldest First"] },
+  status: { key: (b) => (b.history.length ? STAGE_ORDER.indexOf(stageOf(b.history)) : -1), words: ["Furthest First", "Earliest First"] },
+};
+let sortBy = "added", descending = true;
+
+function sorted() {
+  const sort = SORTS[sortBy];
+  if (!sort) return bills;
+  const missing = (v) => v === "" || v === -1;
+  return [...bills].sort((a, b) => {
+    const x = sort.key(a), y = sort.key(b);
+    // Bills with nothing to sort by go last, whichever way the list runs.
+    if (missing(x) || missing(y)) return missing(x) - missing(y) || billValue(a.number) - billValue(b.number);
+    const d = typeof x === "string" ? x.localeCompare(y) : x - y;
+    return (descending ? -d : d) || billValue(a.number) - billValue(b.number);
+  });
+}
+
+function showSort() {
+  $("sort").value = sortBy;
+  $("direction").hidden = !SORTS[sortBy];
+  if (SORTS[sortBy]) $("direction").textContent = (descending ? "\u2193 " : "\u2191 ") + SORTS[sortBy].words[descending ? 0 : 1];
+}
+function setSort(by, down) {
+  sortBy = Object.hasOwn(SORTS, by) ? by : "added";
+  descending = down;
+  storage(SORT_KEY, sortBy + (descending ? " down" : " up"));
+  showSort();
+  render();
+}
+
 function render() {
   const table = $("table");
   table.querySelectorAll("tbody").forEach((x) => x.remove());
-  table.append(...bills.map(rows));
+  table.append(...sorted().map(rows));
+  $("sorting").hidden = bills.length < 2;
   $("list").hidden = !bills.length;
   $("clear").hidden = !bills.length;
   $("count").textContent = bills.length + " of " + MAX_BILLS + " Bills";
@@ -376,7 +419,11 @@ setTheme(storage(THEME));
 $("theme").addEventListener("click", () => { const next = darkNow() ? "light" : "dark"; storage(THEME, next); setTheme(next); });
 
 load();
+[sortBy, descending] = (([by, way]) => [Object.hasOwn(SORTS, by) ? by : "added", way !== "up"])(storage(SORT_KEY).split(" "));
+showSort();
 render();
+$("sort").addEventListener("change", (e) => setSort(e.target.value, true));
+$("direction").addEventListener("click", () => setSort(sortBy, !descending));
 $("add-form").addEventListener("submit", (e) => { e.preventDefault(); run(addBills); });
 $("clear").addEventListener("click", async () => {
   if (working) return;

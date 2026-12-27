@@ -47,6 +47,8 @@ ul{list-style:none;margin:0;padding:0}
 .error{color:var(--err)}
 .news{background:var(--warn-bg);color:var(--fg);border-radius:6px;padding:8px 10px;text-shadow:none}
 .news ul{list-style:disc;padding-left:18px}
+#sorting{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+#sorting select{width:auto;margin-left:4px}
 footer{margin-top:28px;color:var(--muted);font-size:13px}
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem}
 th{text-align:left;font-size:.85rem;color:var(--head);padding:8px 10px}
@@ -91,6 +93,17 @@ dialog form{justify-content:flex-end}
     <p><button type="button" class="act" id="clear" hidden>Clear Tracker</button></p>
   </section>
   <p class="status" id="status" role="status" hidden></p>
+  <div id="sorting" hidden>
+    <label>Sort By <select id="sort">
+      <option value="added">Order Added</option>
+      <option value="committee">Committee</option>
+      <option value="updates">New Updates</option>
+      <option value="number">Bill Number</option>
+      <option value="date">Last Action Date</option>
+      <option value="status">Status</option>
+    </select></label>
+    <button type="button" id="direction" hidden></button>
+  </div>
   <div id="list" hidden>
     <table id="table">
       <colgroup><col style="width:25%"><col style="width:22%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:18%"></colgroup>
