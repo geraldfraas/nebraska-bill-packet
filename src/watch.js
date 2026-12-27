@@ -58,7 +58,10 @@ function readHistory(doc) {
     if (!head && !table.classList.contains("history")) continue;
     const d = head ? head.indexOf("Date") : 0, w = head ? head.indexOf("Description") : 1;
     const found = rows.map((r) => ({ date: isoDate(r[d]), what: r[w] || "" })).filter((h) => h.date && h.what);
-    if (found.length) return found.sort((a, b) => b.date.localeCompare(a.date));
+    if (!found.length) continue;
+    // Newest first, keeping the page's order within a day (turned around if the page runs oldest first).
+    if (found[0].date < found[found.length - 1].date) found.reverse();
+    return found.sort((a, b) => b.date.localeCompare(a.date));
   }
   throw new Problem("Could not read the bill's history.");
 }
@@ -88,21 +91,21 @@ function statusOf(history) {
   return "Advanced to General File" + (am ? " w/ " + am[1] : "");
 }
 
-// Delaying motions still pending at the current stage. A motion filed on or before
-// the day the bill last advanced belongs to an earlier stage and is dropped.
-// Cloture motions are not counted.
-const ADVANCE = /advanced to enrollment and review|placed on (select file|final reading)/i;
+// Delaying motions still pending at the current stage. The history is newest first,
+// so anything listed below the last advance belongs to an earlier stage and is dropped.
+// Motions filed after it, even the same day, count. Cloture motions are not counted.
+const ADVANCE = /^advanced to (enrollment and review|select file|final reading)/i;
 function pendingMotions(history) {
-  const since = history.reduce((d, h) => (ADVANCE.test(h.what) && h.date > d ? h.date : d), "");
+  const advanced = history.findIndex((h) => ADVANCE.test(h.what));
   const filed = new Set(), closed = new Set();
-  for (const { date, what } of history) {
+  history.forEach(({ what }, i) => {
     const m = /\b(MO\d+)\b(.*)$/i.exec(what);
-    if (!m) continue;
+    if (!m) return;
     const id = m[1].toUpperCase(), rest = m[2].trim();
     if (/^(failed|prevailed|withdrawn|not considered|ruled out of order)\b/i.test(rest)) closed.add(id);
-    else if (/^(indefinitely postpone|bracket|recommit|reconsider)\b.*\bfiled$/i.test(rest) && !(since && date <= since)) filed.add(id);
-  }
-  return [...filed].filter((id) => !closed.has(id));
+    else if (/^(indefinitely postpone|bracket|recommit|reconsider)\b.*\bfiled$/i.test(rest) && (advanced < 0 || i < advanced)) filed.add(id);
+  });
+  return [...filed].filter((id) => !closed.has(id)).sort((a, b) => a.slice(2) - b.slice(2));
 }
 const FINISHED = ["Passed Over Veto", "Signed by Governor", "Vetoed", "Passed Final Reading", "Indefinitely Postponed"];
 const FILIBUSTER_AT = 3;
