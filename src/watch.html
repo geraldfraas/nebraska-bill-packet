@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-58H94WWH');</script>
+<!-- End Google Tag Manager -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Keep an eye on up to 25 legislative bills: status, priority, hearings and new fiscal notes.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cstyle%3Eg%7Bfill%3A%23303030%7D%40media%20%28prefers-color-scheme%3Adark%29%7Bg%7Bfill%3A%23f2f2f2%7D%7D%3C/style%3E%3Cg%20transform%3D%27rotate%2814%2032%2032%29%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2729%27%20r%3D%276.5%27/%3E%3Ccircle%20cx%3D%2724%27%20cy%3D%2714.5%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%2714.5%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2729%27%20r%3D%276.5%27/%3E%3Cpath%20d%3D%27M32%2029c-9%200-17%207-17%2015%200%205.5%203.5%208%207.5%208%203.5%200%205.500-2.500%209.500-2.500s6%202.500%209.500%202.500c4%200%207.500-2.500%207.500-8%200-8-8-15-17-15z%27/%3E%3C/g%3E%3C/svg%3E">
@@ -18,7 +25,9 @@ body{margin:0;background:var(--base) url(__body-bg.png__) 0 0 repeat;background-
 main{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
 a{color:var(--link);text-decoration:none}
 a:hover{text-decoration:underline}
-.bar{text-align:right}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}
+.actions a{padding:6px 16px;border:1px solid var(--pill-line);border-radius:30px;background:linear-gradient(to top,var(--pill-a),var(--pill-b));color:var(--head);font-weight:bold;font-size:14px}
 h1{display:flex;align-items:center;gap:.22em;margin:6px 0 0;font-size:44px;font-weight:900;line-height:1.2;letter-spacing:-1px;color:var(--head)}
 .paw{flex:none;width:1.05em;height:1.05em;transform:rotate(14deg)}
 .sub{margin:0;font-size:1.1rem;color:var(--muted)}
@@ -72,9 +81,13 @@ dialog form{justify-content:flex-end}
 </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-58H94WWH"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 <div id="container">
 <main>
-  <div class="bar"><button type="button" class="small" id="theme">Night Mode</button></div>
+  <div class="bar"><a href="https://cameronstoolkit.com/">&#8592; Cameron's Toolkit</a><button type="button" class="small" id="theme">Night Mode</button></div>
   <header>
   <h1>Bill Watchlist<svg class="paw" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="12" cy="29" r="6.5"/><circle cx="24" cy="14.5" r="7"/><circle cx="40" cy="14.5" r="7"/><circle cx="52" cy="29" r="6.5"/><path d="M32 29c-9 0-17 7-17 15 0 5.5 3.5 8 7.5 8 3.5 0 5.500-2.500 9.500-2.500s6 2.500 9.500 2.500c4 0 7.500-2.500 7.500-8 0-8-8-15-17-15z"/></g></svg></h1>
   <p class="sub">Track up to 25 bills. Your list stays in this browser.</p>
@@ -119,6 +132,7 @@ dialog form{justify-content:flex-end}
     </form>
   </dialog>
   <footer>Documents are retrieved through a relay hosted on Cloudflare. Bill Watchlist is part of <a href="https://cameronstoolkit.com/">Cameron's Toolkit</a>.</footer>
+  <div class="actions"><a href="mailto:developer@cameronstoolkit.com?subject=Bill%20Watchlist">Contact</a><a href="https://ko-fi.com/K7R42CSOQA" target="_blank" rel="noopener noreferrer">Appropriate Some Funds</a></div>
 </main>
 </div>
 <script>/*APP*/</script>
