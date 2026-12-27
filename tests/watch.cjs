@@ -46,10 +46,14 @@ const root = path.resolve(__dirname, "..");
   await page.click("text=Check for Updates");
   await page.waitForSelector("text=Checked 2 of 2");
   shown = await page.innerText("#list");
-  for (const want of ["Advanced to General File w/ AM2477", "Priority: Riepe priority bill", "Committee Statement Posted", "Revised Fiscal Note Posted", "03/10/2026: Placed on General File"]) assert(shown.includes(want), want);
+  for (const want of ["Advanced to General File w/ AM2477", "Riepe priority bill", "Committee Statement Posted", "Revised Fiscal Note Posted", "03/10/2026: Placed on General File"]) assert(shown.includes(want), want);
   assert.strictEqual(await page.locator("textarea").first().inputValue(), "call sponsor");
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "horizontal scroll");
   await page.screenshot({ path: tmp + "/w.png" });
+  for (const want of ["Health and Human Services", "02/11/2026"]) assert(shown.includes(want), want);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: tmp + "/wide.png", fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 });
   // Motion counting, using LB89's wording at three points in its life.
   const h = (...w) => w.map((what) => ({ what }));
   const early = ["Hunt MO4 Indefinitely postpone pursuant to Rule 6, Sec. 3(f) filed", "Hunt MO5 Bracket until June 9, 2025 filed", "Hunt MO6 Recommit to the Government, Military and Veterans Affairs Committee filed"];
@@ -80,6 +84,18 @@ const root = path.resolve(__dirname, "..");
   console.log(ics);
   assert.strictEqual(ics.match(/BEGIN:VEVENT/g).length, 2);
   assert(ics.includes("DTSTART;TZID=America/Chicago:20260211T133000") && ics.replace(/\r\n /g, "").includes("Same time as LB125"));
+  // Clearing asks first; Cancel and Escape keep the list.
+  for (const keep of [() => page.click("#confirm button.plain"), () => page.keyboard.press("Escape")]) {
+    await page.click("#clear");
+    assert((await page.innerText("#confirm")).includes("Are You Sure?"));
+    await keep();
+    assert.strictEqual(await page.locator(".bill").count(), 2);
+  }
+  await page.click("#clear");
+  await page.click("text=Yes, Clear Tracker");
+  await page.waitForFunction(() => !document.querySelector(".bill"));
+  await page.reload();
+  assert.strictEqual(await page.locator(".bill").count(), 0);
   assert.deepStrictEqual(errors, []);
   await browser.close();
   console.log("ALL OK", tmp);

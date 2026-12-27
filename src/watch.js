@@ -296,47 +296,76 @@ async function restore(file) {
 }
 
 /* ---------- screen ---------- */
-function card(b) {
+// The newest referral wins, so a re-referred bill shows its current committee.
+function committeeOf(history) {
+  for (const { what } of history) {
+    const m = /referred to (?:the )?(.+? Committee)\b/i.exec(what);
+    if (m) return m[1].replace(/ Committee$/i, "");
+  }
+  return "";
+}
+
+function rows(b) {
   const link = (label, path) => el("a", { href: SITE + path, target: "_blank", rel: "noopener" }, label);
+  const cell = (label, cls, ...kids) => el("td", { class: cls }, el("span", { class: "label" }, label), ...kids);
+  const small = (...kids) => el("div", { class: "muted" }, ...kids);
   const sameDay = b.hearing >= today() ? bills.filter((o) => o !== b && o.hearing === b.hearing).map((o) => o.number) : [];
   const motions = FINISHED.includes(b.status) ? [] : pendingMotions(b.history);
-  const select = el("select", { onchange: (e) => { b.position = e.target.value; save(); } },
+  const warn = motions.length >= FILIBUSTER_AT;
+  const select = el("select", { ariaLabel: "My position on " + b.number, onchange: (e) => { b.position = e.target.value; save(); } },
     ...POSITIONS.map((p) => el("option", { value: p, selected: p === b.position }, p || "Not Set")));
-  return el("div", { class: "bill" },
-    el("div", { class: "bill-head" }, el("strong", {}, b.number),
-      b.introducer && el("span", { class: "muted" }, b.introducer),
-      b.status && el("span", { class: "tag ready" }, b.status),
-      motions.length >= FILIBUSTER_AT && el("span", { class: "tag warn" }, "Possible Filibuster"),
-      b.news.length > 0 && el("span", { class: "tag" }, "Updated")),
-    b.title && el("p", {}, b.title),
+  const main = el("tr", {},
+    cell("Bill", "c-bill", el("strong", {}, b.number), b.news.length > 0 && el("span", { class: "tag" }, "Updated"),
+      b.title && el("div", {}, b.title), b.introducer && small(b.introducer),
+      el("div", { class: "links" }, link("Bill Page", billPath(b)),
+        b.cs && link("Committee Statement", "/FloorDocs/" + b.leg + "/PDF/CS/" + b.number + ".pdf"),
+        b.fiscal[0] && link("Fiscal Note", b.fiscal[0]),
+        el("button", { type: "button", class: "link", onclick: () => {
+          if (!working && confirm("Remove " + b.number + " and your notes on it?")) { bills = bills.filter((o) => o !== b); save(); render(); }
+        } }, "Remove"))),
+    cell("Status", "c-status", b.status && el("span", { class: "tag ready" }, b.status),
+      warn && el("div", {}, el("span", { class: "tag warn" }, "Possible Filibuster")),
+      warn && el("div", { class: "error" }, motions.length + " motions pending: " + motions.join(", ")),
+      b.priority && el("div", {}, b.priority),
+      b.history[0] && small("Latest: " + shortDate(b.history[0].date) + ", " + b.history[0].what)),
+    cell("Committee", "c-committee", committeeOf(b.history) || small("None Listed")),
+    cell("Hearing", "c-hearing", b.hearing ? shortDate(b.hearing) : small("None Listed"),
+      b.hearing && small(b.hearing >= today() ? "Upcoming" : "Held"),
+      sameDay.length > 0 && el("div", {}, el("span", { class: "tag" }, "Same Day as " + sameDay.join(", ")))),
+    cell("My Position", "c-position", select),
+    cell("My Notes", "c-notes", el("textarea", { value: b.note, rows: 3, maxLength: 1000, ariaLabel: "My notes on " + b.number,
+      oninput: (e) => { b.note = e.target.value; save(); } }),
+      small(b.checked ? "Checked " + new Date(b.checked).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }) : "Not checked yet")));
+  const extra = (b.news.length > 0 || b.problem) && el("tr", { class: "extra" }, el("td", { colSpan: 6 },
     b.news.length > 0 && el("div", { class: "news" }, el("strong", {}, "New Since You Last Looked"),
       el("ul", {}, ...b.news.map((n) => el("li", {}, n))),
       el("button", { type: "button", class: "link", onclick: () => { b.news = []; save(); render(); } }, "Mark as Seen")),
-    motions.length >= FILIBUSTER_AT && el("p", { class: "error" }, motions.length + " motions pending: " + motions.join(", ")),
-    b.priority && el("p", {}, "Priority: " + b.priority),
-    b.hearing && el("p", {}, (b.hearing >= today() ? "Hearing: " : "Hearing Held: ") + shortDate(b.hearing),
-      sameDay.length > 0 && el("span", { class: "tag" }, "Same Day as " + sameDay.join(", "))),
-    b.history[0] && el("p", { class: "muted" }, "Latest: " + shortDate(b.history[0].date) + ", " + b.history[0].what),
-    el("p", {}, link("Bill Page", billPath(b)),
-      b.cs && " \u00b7 ", b.cs && link("Committee Statement", "/FloorDocs/" + b.leg + "/PDF/CS/" + b.number + ".pdf"),
-      b.fiscal[0] && " \u00b7 ", b.fiscal[0] && link("Newest Fiscal Note", b.fiscal[0])),
-    el("label", { class: "field" }, "My Position", select),
-    el("label", { class: "field" }, "My Notes",
-      el("textarea", { value: b.note, rows: 2, maxLength: 1000, oninput: (e) => { b.note = e.target.value; save(); } })),
-    b.problem && el("p", { class: "error" }, b.problem),
-    el("p", { class: "muted" }, b.checked ? "Checked " + new Date(b.checked).toLocaleString("en-US") : "Not checked yet",
-      " \u00b7 ", el("button", { type: "button", class: "link", onclick: () => {
-        if (!working && confirm("Remove " + b.number + " and your notes on it?")) { bills = bills.filter((o) => o !== b); save(); render(); }
-      } }, "Remove")));
+    b.problem && el("div", { class: "error" }, b.problem)));
+  return el("tbody", { class: "bill" }, main, ...(extra ? [extra] : []));
 }
 function render() {
-  $("list").replaceChildren(...bills.map(card));
+  const table = $("table");
+  table.querySelectorAll("tbody").forEach((x) => x.remove());
+  table.append(...bills.map(rows));
+  $("list").hidden = !bills.length;
+  $("clear").hidden = !bills.length;
   $("count").textContent = bills.length + " of " + MAX_BILLS + " Bills";
 }
 
 load();
 render();
 $("add-form").addEventListener("submit", (e) => { e.preventDefault(); run(addBills); });
+$("clear").addEventListener("click", () => {
+  if (working) return;
+  $("clear-what").textContent = "This removes all " + bills.length + (bills.length === 1 ? " bill" : " bills") +
+    ", with your positions and notes, from this browser. To keep a copy, choose Cancel and use Back Up List first.";
+  $("confirm").returnValue = "";
+  $("confirm").showModal();
+});
+$("confirm").addEventListener("close", () => {
+  if ($("confirm").returnValue !== "yes") return;
+  bills = []; save(); say(""); render();
+});
 $("check").addEventListener("click", () => run(checkAll));
 $("cal").addEventListener("click", () => run(calendar));
 $("backup").addEventListener("click", () => download("bill-watchlist-backup.json", "application/json", JSON.stringify(bills, null, 1)));
