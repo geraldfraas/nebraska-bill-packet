@@ -84,6 +84,17 @@ const root = path.resolve(__dirname, "..");
   console.log(ics);
   assert.strictEqual(ics.match(/BEGIN:VEVENT/g).length, 2);
   assert(ics.includes("DTSTART;TZID=America/Chicago:20260211T133000") && ics.replace(/\r\n /g, "").includes("Same time as LB125"));
+  // The theme button flips the page and the choice survives a reload.
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const light = await bg();
+  await page.click("#theme");
+  assert.notStrictEqual(await bg(), light);
+  await page.reload();
+  assert.strictEqual(await page.innerText("#theme"), "Light Mode");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: tmp + "/dark.png" });
+  await page.click("#theme");
+  assert.strictEqual(await bg(), light);
   // Clearing asks first; Cancel and Escape keep the list.
   for (const keep of [() => page.click("#confirm button.plain"), () => page.keyboard.press("Escape")]) {
     await page.click("#clear");

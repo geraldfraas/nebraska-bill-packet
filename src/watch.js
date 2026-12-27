@@ -352,6 +352,17 @@ function render() {
   $("count").textContent = bills.length + " of " + MAX_BILLS + " Bills";
 }
 
+/* ---------- dark and light ---------- */
+// Follows the device until the button is used; the choice is then remembered.
+const THEME = "bill-watch-theme";
+const darkNow = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+function setTheme(theme) {
+  if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+  $("theme").textContent = darkNow() ? "Light Mode" : "Dark Mode";
+}
+setTheme(storage(THEME));
+$("theme").addEventListener("click", () => { const next = darkNow() ? "light" : "dark"; storage(THEME, next); setTheme(next); });
+
 load();
 render();
 $("add-form").addEventListener("submit", (e) => { e.preventDefault(); run(addBills); });

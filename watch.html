@@ -8,7 +8,10 @@
 <title>Bill Watchlist</title>
 <style>
 :root{--bg:#f3f4f6;--panel:#fff;--line:#d5d9e0;--fg:#1a2230;--muted:#5b6676;--accent:#1f4e8c;--accent-fg:#fff;--ok:#0f5a26;--ok-bg:#d3efd9;--warn:#7a4f00;--warn-bg:#fbeccb;--err:#a11}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--panel:#1e232b;--line:#343b46;--fg:#e6e9ef;--muted:#99a3b3;--accent:#6ea2e8;--accent-fg:#0d1624;--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181d;--panel:#1e232b;--line:#343b46;--fg:#e6e9ef;--muted:#99a3b3;--accent:#6ea2e8;--accent-fg:#0d1624;--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181d;--panel:#1e232b;--line:#343b46;--fg:#e6e9ef;--muted:#99a3b3;--accent:#6ea2e8;--accent-fg:#0d1624;--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+.top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
@@ -75,7 +78,7 @@ button.danger{background:#a11;color:#fff}
 </head>
 <body>
 <main>
-  <h1>Bill Watchlist</h1>
+  <div class="top"><h1>Bill Watchlist</h1><button type="button" class="plain" id="theme">Dark Mode</button></div>
   <p class="muted">Status, priority, hearings and new documents for the bills you follow. Your list is saved only in this browser.</p>
   <section>
     <form id="add-form">
@@ -770,6 +773,17 @@ function render() {
   $("clear").hidden = !bills.length;
   $("count").textContent = bills.length + " of " + MAX_BILLS + " Bills";
 }
+
+/* ---------- dark and light ---------- */
+// Follows the device until the button is used; the choice is then remembered.
+const THEME = "bill-watch-theme";
+const darkNow = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+function setTheme(theme) {
+  if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+  $("theme").textContent = darkNow() ? "Light Mode" : "Dark Mode";
+}
+setTheme(storage(THEME));
+$("theme").addEventListener("click", () => { const next = darkNow() ? "light" : "dark"; storage(THEME, next); setTheme(next); });
 
 load();
 render();
