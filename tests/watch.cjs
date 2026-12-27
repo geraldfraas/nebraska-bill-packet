@@ -58,6 +58,13 @@ const root = path.resolve(__dirname, "..");
   assert.deepStrictEqual(await count(early), ["MO4", "MO5", "MO6"]);
   assert.deepStrictEqual(await count(later), ["MO6"]);
   assert.deepStrictEqual(await count([...early, "Hunt MO5 withdrawn", "Hunt MO6 pending"]), ["MO4", "MO6"]);
+  // Once the bill advances, the earlier stage's motions no longer count.
+  const dated = [
+    ...early.map((what) => ({ date: "2025-01-14", what })),
+    { date: "2025-04-22", what: "Advanced to Enrollment and Review Initial" },
+    { date: "2025-05-01", what: "Hunt MO200 Bracket until June 9, 2025 filed" },
+  ];
+  assert.deepStrictEqual(await page.evaluate((l) => pendingMotions(l), dated), ["MO200"]);
   await page.evaluate((w) => { bills[0].history = w; bills[0].status = "Select File"; render(); }, h(...early).map((x) => ({ ...x, date: "2026-01-14" })));
   assert((await page.innerText("#list")).includes("Possible Filibuster"));
   await page.check("#past");

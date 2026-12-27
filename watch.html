@@ -470,15 +470,19 @@ function statusOf(history) {
   return "Advanced to General File" + (am ? " w/ " + am[1] : "");
 }
 
-// Delaying motions filed and not yet decided or withdrawn. Cloture motions are not counted.
+// Delaying motions still pending at the current stage. A motion filed on or before
+// the day the bill last advanced belongs to an earlier stage and is dropped.
+// Cloture motions are not counted.
+const ADVANCE = /advanced to enrollment and review|placed on (select file|final reading)/i;
 function pendingMotions(history) {
+  const since = history.reduce((d, h) => (ADVANCE.test(h.what) && h.date > d ? h.date : d), "");
   const filed = new Set(), closed = new Set();
-  for (const { what } of history) {
+  for (const { date, what } of history) {
     const m = /\b(MO\d+)\b(.*)$/i.exec(what);
     if (!m) continue;
     const id = m[1].toUpperCase(), rest = m[2].trim();
     if (/^(failed|prevailed|withdrawn|not considered|ruled out of order)\b/i.test(rest)) closed.add(id);
-    else if (/^(indefinitely postpone|bracket|recommit|reconsider)\b.*\bfiled$/i.test(rest)) filed.add(id);
+    else if (/^(indefinitely postpone|bracket|recommit|reconsider)\b.*\bfiled$/i.test(rest) && !(since && date <= since)) filed.add(id);
   }
   return [...filed].filter((id) => !closed.has(id));
 }
