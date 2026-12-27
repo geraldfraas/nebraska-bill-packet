@@ -290,9 +290,21 @@ async function restore(file) {
   try { data = JSON.parse(await file.text()); } catch (e) { data = null; }
   const next = Array.isArray(data) ? data.map(tidy).filter(Boolean).slice(0, MAX_BILLS) : [];
   if (!next.length) throw new Problem("That file is not a watchlist backup.");
-  if (bills.length && !confirm("Replace your current list with the backup?")) return;
+  if (bills.length && !(await ask("This replaces your current list, positions and notes with the backup.", "Yes, Replace List"))) return;
   bills = next;
   save();
+}
+
+/* ---------- pop-up ---------- */
+// Every confirmation looks the same: "Are You Sure?", what will be lost, Cancel (preselected) and the action.
+function ask(what, action) {
+  return new Promise((done) => {
+    $("clear-what").textContent = what;
+    $("clear-yes").textContent = action;
+    $("confirm").returnValue = "";
+    $("confirm").addEventListener("close", () => done($("confirm").returnValue === "yes"), { once: true });
+    $("confirm").showModal();
+  });
 }
 
 /* ---------- screen ---------- */
@@ -320,8 +332,8 @@ function rows(b) {
       el("div", { class: "links" }, link("Bill Page", billPath(b)),
         b.cs && link("Committee Statement", "/FloorDocs/" + b.leg + "/PDF/CS/" + b.number + ".pdf"),
         b.fiscal[0] && link("Fiscal Note", b.fiscal[0]),
-        el("button", { type: "button", class: "link", onclick: () => {
-          if (!working && confirm("Remove " + b.number + " and your notes on it?")) { bills = bills.filter((o) => o !== b); save(); render(); }
+        el("button", { type: "button", class: "link", onclick: async () => {
+          if (!working && await ask("This removes " + b.number + " and your position and notes on it.", "Yes, Remove Bill")) { bills = bills.filter((o) => o !== b); save(); render(); }
         } }, "Remove"))),
     cell("Status", "c-status", b.status && el("span", { class: "tag ready" }, b.status),
       warn && el("div", {}, el("span", { class: "tag warn" }, "Possible Filibuster")),
@@ -366,15 +378,11 @@ $("theme").addEventListener("click", () => { const next = darkNow() ? "light" : 
 load();
 render();
 $("add-form").addEventListener("submit", (e) => { e.preventDefault(); run(addBills); });
-$("clear").addEventListener("click", () => {
+$("clear").addEventListener("click", async () => {
   if (working) return;
-  $("clear-what").textContent = "This removes all " + bills.length + (bills.length === 1 ? " bill" : " bills") +
+  const what = "This removes all " + bills.length + (bills.length === 1 ? " bill" : " bills") +
     ", with your positions and notes, from this browser. To keep a copy, choose Cancel and use Back Up List first.";
-  $("confirm").returnValue = "";
-  $("confirm").showModal();
-});
-$("confirm").addEventListener("close", () => {
-  if ($("confirm").returnValue !== "yes") return;
+  if (!(await ask(what, "Yes, Clear Tracker"))) return;
   bills = []; save(); say(""); render();
 });
 $("check").addEventListener("click", () => run(checkAll));

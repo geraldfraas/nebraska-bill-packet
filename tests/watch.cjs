@@ -99,6 +99,11 @@ const root = path.resolve(__dirname, "..");
   await page.click("#theme");
   await page.click("#theme");
   assert.strictEqual(await bg(), light);
+  // Remove uses the same pop-up.
+  await page.click("text=Remove >> nth=0");
+  assert((await page.innerText("#confirm")).includes("Are You Sure?"));
+  await page.click("#confirm button:not(.danger)");
+  assert.strictEqual(await page.locator(".bill").count(), 2);
   // Clearing asks first; Cancel and Escape keep the list.
   for (const keep of [() => page.click("#confirm button:not(.danger)"), () => page.keyboard.press("Escape")]) {
     await page.click("#clear");
