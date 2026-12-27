@@ -1,4 +1,5 @@
 """Build index.html: one self-contained file, non-ASCII escaped. Run from anywhere."""
+import base64
 import re
 from pathlib import Path
 
@@ -30,6 +31,10 @@ def main():
     core = app[: app.index("/* ---------- building the PDF ---------- */")]
     script = core + (ROOT / "src/watch.js").read_text(encoding="utf-8")
     assert "</script" not in script.lower()
+    # The home page's theme images are carried inside the page.
+    for name, kind in (("body-bg.png", "png"), ("highlight-bg.jpg", "jpeg"), ("hr.png", "png")):
+        data = base64.b64encode((ROOT / "src/theme" / name).read_bytes()).decode("ascii")
+        watch = watch.replace("__" + name + "__", "data:image/" + kind + ";base64," + data)
     watch = watch.replace("/*APP*/", js_ascii(script))
     watch.encode("ascii")
     (ROOT / "watch.html").write_text(watch, encoding="ascii")

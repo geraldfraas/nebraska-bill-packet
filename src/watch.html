@@ -7,64 +7,57 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cstyle%3Eg%7Bfill%3A%23303030%7D%40media%20%28prefers-color-scheme%3Adark%29%7Bg%7Bfill%3A%23f2f2f2%7D%7D%3C/style%3E%3Cg%20transform%3D%27rotate%2814%2032%2032%29%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2729%27%20r%3D%276.5%27/%3E%3Ccircle%20cx%3D%2724%27%20cy%3D%2714.5%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%2714.5%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2729%27%20r%3D%276.5%27/%3E%3Cpath%20d%3D%27M32%2029c-9%200-17%207-17%2015%200%205.5%203.5%208%207.5%208%203.5%200%205.500-2.500%209.500-2.500s6%202.500%209.500%202.500c4%200%207.500-2.500%207.500-8%200-8-8-15-17-15z%27/%3E%3C/g%3E%3C/svg%3E">
 <title>Bill Watchlist</title>
 <style>
-:root{--bg:#f3f4f6;--panel:#fff;--line:#d5d9e0;--fg:#1a2230;--muted:#5b6676;--accent:#1f4e8c;--accent-fg:#fff;--ok:#0f5a26;--ok-bg:#d3efd9;--warn:#7a4f00;--warn-bg:#fbeccb;--err:#a11}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181d;--panel:#1e232b;--line:#343b46;--fg:#e6e9ef;--muted:#99a3b3;--accent:#6ea2e8;--accent-fg:#0d1624;--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#15181d;--panel:#1e232b;--line:#343b46;--fg:#e6e9ef;--muted:#99a3b3;--accent:#6ea2e8;--accent-fg:#0d1624;--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c;color-scheme:dark}
-:root[data-theme="light"]{color-scheme:light}
-.top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+/* The look of the Cameron's Toolkit home page: the Tactile theme (pages-themes/tactile, CC0) with a dark variant. */
+:root{color-scheme:light;--base:#e7e7e7;--blend:normal;--panel:rgba(255,255,255,.72);--field:#fff;--line:#c4c4c4;--fg:#3d3d3d;--muted:#666;--head:#303030;--link:#c4000c;--shade:rgba(255,255,255,.8);--ok:#0f5a26;--ok-bg:#d3efd9;--warn:#6b4500;--warn-bg:#f8e7bd;--err:#a11;--pill-a:#fdfdfd;--pill-b:#f2f2f2;--pill-top:#cbcbcb;--pill-line:#b7b7b7;--pill-bot:#b3b3b3;--pill-shadow:#dcdcdc;--glow:url(__highlight-bg.jpg__) 50% 0 no-repeat;--rule:url(__hr.png__) 50% 0 no-repeat}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--base:#24272c;--blend:multiply;--panel:rgba(0,0,0,.28);--field:#1b1e22;--line:#4a4f57;--fg:#c9ced6;--muted:#9aa0aa;--head:#f2f2f2;--link:#ff6b73;--shade:rgba(0,0,0,.6);--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c;--pill-a:#3a3e45;--pill-b:#2f3238;--pill-top:#555a63;--pill-line:#4a4f57;--pill-bot:#41454c;--pill-shadow:rgba(0,0,0,.45);--glow:radial-gradient(ellipse 620px 300px at 50% 130px,rgba(255,255,255,.08),rgba(255,255,255,0)) no-repeat;--rule:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.2),rgba(255,255,255,0)) 50% 0/669px 1px no-repeat}}
+:root[data-theme="dark"]{color-scheme:dark;--base:#24272c;--blend:multiply;--panel:rgba(0,0,0,.28);--field:#1b1e22;--line:#4a4f57;--fg:#c9ced6;--muted:#9aa0aa;--head:#f2f2f2;--link:#ff6b73;--shade:rgba(0,0,0,.6);--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c;--pill-a:#3a3e45;--pill-b:#2f3238;--pill-top:#555a63;--pill-line:#4a4f57;--pill-bot:#41454c;--pill-shadow:rgba(0,0,0,.45);--glow:radial-gradient(ellipse 620px 300px at 50% 130px,rgba(255,255,255,.08),rgba(255,255,255,0)) no-repeat;--rule:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.2),rgba(255,255,255,0)) 50% 0/669px 1px no-repeat}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
-main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
-h1{margin:0 0 4px;font-size:1.6rem}
-h2{margin:0 0 10px;font-size:1.1rem}
-section,details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:14px}
+body{margin:0;background:var(--base) url(__body-bg.png__) 0 0 repeat;background-blend-mode:var(--blend);color:var(--fg);font:16px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif;text-shadow:0 1px 0 var(--shade);overflow-wrap:anywhere}
+#container{min-height:100vh;background:var(--glow)}
+main{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+.bar{text-align:right}
+h1{display:flex;align-items:center;gap:.22em;margin:6px 0 0;font-size:44px;font-weight:900;line-height:1.2;letter-spacing:-1px;color:var(--head)}
+.paw{flex:none;width:1.05em;height:1.05em;transform:rotate(14deg)}
+.sub{margin:0;font-size:1.1rem;color:var(--muted)}
+hr{height:1px;margin:18px 0 6px;background:var(--rule);border:none}
+h2{margin:0 0 10px;font-size:1.1rem;color:var(--head)}
+section,#list{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:14px}
+section{padding:14px}
+section p{margin:10px 0 0}
 form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 label.field{display:flex;flex-direction:column;gap:2px;flex:1 1 200px;font-size:.9rem;color:var(--muted)}
-input[type=date],input[type=text]{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);width:100%;min-width:0}
+input[type=text],select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--fg);width:100%;min-width:0}
 input[type=checkbox]{width:1.05rem;height:1.05rem;vertical-align:-2px}
-button{font:inherit;padding:8px 14px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+button{font:bold 15px/25px 'Helvetica Neue',Helvetica,Arial,sans-serif;padding:5px 18px;color:var(--head);text-shadow:0 1px 0 var(--shade);background:linear-gradient(to top,var(--pill-a),var(--pill-b));border:1px solid var(--pill-line);border-top-color:var(--pill-top);border-bottom-color:var(--pill-bot);border-radius:30px;box-shadow:0 1px 5px var(--pill-shadow);cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+button.small{font-size:13px;line-height:22px;padding:2px 14px}
+button.link{background:none;border:0;border-radius:0;box-shadow:none;padding:0;font:inherit;color:var(--link);text-decoration:underline}
+button.danger{background:#a11;border-color:#8c0e0e;color:#fff;text-shadow:none}
 ul{list-style:none;margin:0;padding:0}
-#hearings li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:10px 0 0;margin-top:10px}
-#hearings .muted{display:block}
 .muted{color:var(--muted);font-size:.9rem}
-.doc-more{margin-top:6px}
-.older{padding-left:18px}
-button.link{background:none;color:var(--accent);padding:0;text-decoration:underline}
-.doc{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;border-top:1px solid var(--line);padding:7px 0 0;margin-top:7px}
-.doc label{min-width:13.5rem}
-.tag{font-size:.8rem;padding:0 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn)}
+.tag{display:inline-block;font-size:.8rem;padding:0 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn);text-shadow:none}
 .tag.ready{background:var(--ok-bg);color:var(--ok)}
-a{color:var(--accent)}
-.status{margin-top:14px;font-weight:600}
-.error{color:var(--err)}
-#partial ul{list-style:disc;padding-left:20px;margin:4px 0 8px}
-summary{cursor:pointer}
-footer{margin-top:24px;color:var(--muted);font-size:.85rem}
-
-select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);width:100%}
-label.field{margin-top:8px}
-.news{background:var(--warn-bg);color:var(--fg);border-radius:6px;padding:8px 10px;margin:8px 0}
-.news ul{list-style:disc;padding-left:18px}
-.tag{display:inline-block}
+.tag.warn{background:#a11;color:#fff}
 .c-bill .tag{margin-left:6px}
-#list{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.status{margin-top:14px;font-weight:bold}
+.error{color:var(--err)}
+.news{background:var(--warn-bg);color:var(--fg);border-radius:6px;padding:8px 10px;text-shadow:none}
+.news ul{list-style:disc;padding-left:18px}
+footer{margin-top:28px;color:var(--muted);font-size:13px}
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem}
-th{text-align:left;font-size:.85rem;color:var(--muted);padding:8px 10px}
+th{text-align:left;font-size:.85rem;color:var(--head);padding:8px 10px}
 td{vertical-align:top;padding:10px}
 tbody{border-top:1px solid var(--line)}
 .extra td{padding-top:0}
-.extra .news{margin:0}
 .label{display:none}
 .links{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:4px;font-size:.85rem}
-.links button{font-size:inherit}
-dialog{max-width:420px;width:calc(100% - 32px);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:18px}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-dialog h2{margin-bottom:6px}
+dialog{max-width:420px;width:calc(100% - 32px);background:var(--base);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog form{justify-content:flex-end}
-button.plain{background:none;color:var(--fg);border:1px solid var(--line)}
-button.danger{background:#a11;color:#fff}
 @media (max-width:860px){
   table,tbody,tr,td{display:block;width:auto}
   thead,colgroup{display:none}
@@ -73,13 +66,18 @@ button.danger{background:#a11;color:#fff}
   .label{display:block;font-size:.8rem;color:var(--muted)}
   .c-bill .label{display:none}
 }
-.tag.warn{background:#a11;color:#fff}
+@media (max-width:479px){h1{font-size:34px}}
 </style>
 </head>
 <body>
+<div id="container">
 <main>
-  <div class="top"><h1>Bill Watchlist</h1><button type="button" class="plain" id="theme">Dark Mode</button></div>
-  <p class="muted">Status, priority, hearings and new documents for the bills you follow. Your list is saved only in this browser.</p>
+  <div class="bar"><button type="button" class="small" id="theme">Night Mode</button></div>
+  <header>
+  <h1>Bill Watchlist<svg class="paw" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="12" cy="29" r="6.5"/><circle cx="24" cy="14.5" r="7"/><circle cx="40" cy="14.5" r="7"/><circle cx="52" cy="29" r="6.5"/><path d="M32 29c-9 0-17 7-17 15 0 5.5 3.5 8 7.5 8 3.5 0 5.500-2.500 9.500-2.500s6 2.500 9.500 2.500c4 0 7.500-2.500 7.500-8 0-8-8-15-17-15z"/></g></svg></h1>
+  <p class="sub">Status, priority, hearings and new documents for the bills you follow. Your list is saved only in this browser.</p>
+  </header>
+  <hr>
   <section>
     <form id="add-form">
       <label class="field">Bill Numbers or a Bill Page Address <input type="text" id="add" placeholder="LB1212, LB125" autocomplete="off"></label>
@@ -90,7 +88,7 @@ button.danger{background:#a11;color:#fff}
       <label><input type="checkbox" id="past"> Include Past Hearings</label></p>
     <p><button type="button" class="act" id="backup">Back Up List</button>
       <label>Restore: <input type="file" id="restore" accept=".json,application/json"></label></p>
-    <p><button type="button" class="act plain" id="clear" hidden>Clear Tracker</button></p>
+    <p><button type="button" class="act" id="clear" hidden>Clear Tracker</button></p>
   </section>
   <p class="status" id="status" role="status" hidden></p>
   <div id="list" hidden>
@@ -103,12 +101,13 @@ button.danger{background:#a11;color:#fff}
     <h2 id="confirm-title">Are You Sure?</h2>
     <p id="clear-what"></p>
     <form method="dialog">
-      <button value="" class="plain" autofocus>Cancel</button>
+      <button value="" autofocus>Cancel</button>
       <button value="yes" class="danger">Yes, Clear Tracker</button>
     </form>
   </dialog>
   <footer>Documents are retrieved through a relay hosted on Cloudflare. Bill Watchlist is part of <a href="https://cameronstoolkit.com/">Cameron's Toolkit</a>.</footer>
 </main>
+</div>
 <script>/*APP*/</script>
 </body>
 </html>

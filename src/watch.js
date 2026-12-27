@@ -358,7 +358,7 @@ const THEME = "bill-watch-theme";
 const darkNow = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
 function setTheme(theme) {
   if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
-  $("theme").textContent = darkNow() ? "Light Mode" : "Dark Mode";
+  $("theme").textContent = darkNow() ? "Day Mode" : "Night Mode";
 }
 setTheme(storage(THEME));
 $("theme").addEventListener("click", () => { const next = darkNow() ? "light" : "dark"; storage(THEME, next); setTheme(next); });

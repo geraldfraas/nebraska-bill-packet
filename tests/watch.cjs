@@ -42,9 +42,10 @@ const root = path.resolve(__dirname, "..");
   await page.locator("textarea").first().fill("call sponsor");
   round = 2;
   await page.evaluate(() => { const l = JSON.parse(localStorage.getItem("bill-watch-v1")); l.forEach((b) => (b.checked -= 2 * 3600e3)); localStorage.setItem("bill-watch-v1", JSON.stringify(l)); });
+  await page.waitForTimeout(800); // headless Chromium can lose storage written just before a reload
   await page.reload();
   await page.click("text=Check for Updates");
-  await page.waitForSelector("text=Checked 2 of 2");
+  await page.waitForSelector("text=Checked 2 of 2").catch(async (e) => { console.log("STATE", await page.innerText("body"), errors); throw e; });
   shown = await page.innerText("#list");
   for (const want of ["Advanced to General File w/ AM2477", "Riepe priority bill", "Committee Statement Posted", "Revised Fiscal Note Posted", "03/10/2026: Placed on General File"]) assert(shown.includes(want), want);
   assert.strictEqual(await page.locator("textarea").first().inputValue(), "call sponsor");
@@ -90,13 +91,16 @@ const root = path.resolve(__dirname, "..");
   await page.click("#theme");
   assert.notStrictEqual(await bg(), light);
   await page.reload();
-  assert.strictEqual(await page.innerText("#theme"), "Light Mode");
+  assert.strictEqual(await page.innerText("#theme"), "Day Mode");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: tmp + "/dark.png" });
   await page.click("#theme");
+  await page.screenshot({ path: tmp + "/light.png" });
+  await page.click("#theme");
+  await page.click("#theme");
   assert.strictEqual(await bg(), light);
   // Clearing asks first; Cancel and Escape keep the list.
-  for (const keep of [() => page.click("#confirm button.plain"), () => page.keyboard.press("Escape")]) {
+  for (const keep of [() => page.click("#confirm button:not(.danger)"), () => page.keyboard.press("Escape")]) {
     await page.click("#clear");
     assert((await page.innerText("#confirm")).includes("Are You Sure?"));
     await keep();
