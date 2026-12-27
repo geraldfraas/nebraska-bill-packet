@@ -6,7 +6,7 @@
 // file on your computer can use the relay, so you can try it before publishing.
 const ALLOW_LOCAL_PREVIEW = false;
 
-const ALLOWED_ORIGINS = ["https://packet.cameronstoolkit.com"];
+const ALLOWED_ORIGINS = ["https://packet.cameronstoolkit.com", "https://tracker.cameronstoolkit.com"];
 const SITE = "https://nebraskalegislature.gov";
 const AGENT = "cameronstoolkit-bill-packet/1.0 (user-initiated retrieval)";
 const MAX_PDF = 15 * 1024 * 1024;
