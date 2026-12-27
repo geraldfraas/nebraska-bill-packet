@@ -21,6 +21,8 @@ def main():
     for marker, code in (("/*PDFLIB*/", library), ("/*APP*/", app)):
         assert "</script" not in code.lower()
         page = page.replace(marker, js_ascii(code))
+    page = page.replace("/*THEMECSS*/", (ROOT / "src/theme/toolkit.css").read_text(encoding="utf-8"))
+    page = page.replace("/*THEMEJS*/", js_ascii((ROOT / "src/theme/toolkit.js").read_text(encoding="utf-8")))
     page.encode("ascii")  # fails loudly if anything non-ASCII is left in the template
     (ROOT / "index.html").write_text(page, encoding="ascii")
     print("index.html", len(page), "bytes")
